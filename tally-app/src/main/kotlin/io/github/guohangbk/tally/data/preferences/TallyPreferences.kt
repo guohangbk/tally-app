@@ -43,8 +43,6 @@ class TallyPreferences(private val dataStore: DataStore<Preferences>) {
         val AI_VOICE_ENABLED = booleanPreferencesKey("ai_voice_enabled")
         val AI_IMAGE_ENABLED = booleanPreferencesKey("ai_image_enabled")
         val AI_QUICK_NOTE_ENABLED = booleanPreferencesKey("ai_quick_note_enabled")
-        /** 支付页补全：卡上缺分类时，才把脱敏文本交给 AI 补。默认关，没配服务商时打开也不生效。 */
-        val AI_PAYMENT_COMPLETE = booleanPreferencesKey("ai_payment_complete")
         /** 通知补全：通知草稿缺商户/分类/时间时，才交给 AI 补。默认关。 */
         val AI_NOTIFICATION_COMPLETE = booleanPreferencesKey("ai_notification_complete")
         /** 识图记账时把那张原图存进这一笔：默认关，关着只留识别结果。 */
@@ -110,7 +108,6 @@ class TallyPreferences(private val dataStore: DataStore<Preferences>) {
             aiVoiceEnabled = prefs[Keys.AI_VOICE_ENABLED] ?: false,
             aiImageEnabled = prefs[Keys.AI_IMAGE_ENABLED] ?: false,
             aiQuickNoteEnabled = prefs[Keys.AI_QUICK_NOTE_ENABLED] ?: false,
-            aiPaymentComplete = prefs[Keys.AI_PAYMENT_COMPLETE] ?: false,
             aiNotificationComplete = prefs[Keys.AI_NOTIFICATION_COMPLETE] ?: false,
             autoSaveBillImage = prefs[Keys.AUTO_SAVE_BILL_IMAGE] ?: false,
             notificationCaptureEnabled = prefs[Keys.NOTIFICATION_CAPTURE_ENABLED] ?: false,
@@ -166,8 +163,6 @@ class TallyPreferences(private val dataStore: DataStore<Preferences>) {
     suspend fun setAiImageEnabled(enabled: Boolean) = put(Keys.AI_IMAGE_ENABLED, enabled)
 
     suspend fun setAiQuickNoteEnabled(enabled: Boolean) = put(Keys.AI_QUICK_NOTE_ENABLED, enabled)
-
-    suspend fun setAiPaymentComplete(enabled: Boolean) = put(Keys.AI_PAYMENT_COMPLETE, enabled)
 
     suspend fun setAiNotificationComplete(enabled: Boolean) = put(Keys.AI_NOTIFICATION_COMPLETE, enabled)
 
@@ -365,8 +360,6 @@ data class TallySettings(
     val aiImageEnabled: Boolean = false,
     /** 塔莉速记（图库分享）的 AI 提取。默认关。 */
     val aiQuickNoteEnabled: Boolean = false,
-    /** 支付页补全：规则给不出分类或缺字段时，才把脱敏文本交给 AI。默认关。 */
-    val aiPaymentComplete: Boolean = false,
     /** 通知补全：通知草稿缺商户/分类/时间时，才交给 AI。默认关。 */
     val aiNotificationComplete: Boolean = false,
     /** 识图记账时把那张图存进账单附件。 */
@@ -425,7 +418,6 @@ data class TallySettings(
             aiVoiceEnabled = false,
             aiImageEnabled = false,
             aiQuickNoteEnabled = false,
-            aiPaymentComplete = false,
             aiNotificationComplete = false,
             autoSaveBillImage = false,
             notificationCaptureEnabled = false,

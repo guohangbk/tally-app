@@ -531,7 +531,7 @@ footer a:hover{color:var(--brand)}
           <div class="row"><dt>都在本机</dt><dd>账单、凭证图、偏好全存在这台手机的数据库里，App 没有账号体系。</dd></div>
           <div class="row"><dt>换手机</dt><dd>导一个 <code>.tally</code> 加密包（ZIP + AES-256）出去，新机上恢复，可不含图片。</dd></div>
           <div class="row"><dt>表格</dt><dd>14 列 CSV / XLSX，导出去的文件能原样导回，标记与图片引用都在列里。</dd></div>
-          <div class="row"><dt>导入</dt><dd>自己的模板、钱迹、支付宝账单。重复行在预览阶段就说破，默认跳过。</dd></div>
+           <div class="row"><dt>导入</dt><dd>自己的模板、钱迹、咔皮、支付宝账单。重复行在预览阶段就说破，默认跳过。</dd></div>
           <div class="row"><dt>快照</dt><dd>WebDAV 只做手动快照，不做云同步，服务器是你自己的。</dd></div>
           <div class="row"><dt>出问题了</dt><dd>导出诊断包：版本、机型、表行数、日志尾巴，<b>不含</b>金额、备注、分类名与 API Key。</dd></div>
           <div class="row"><dt>自动记账的授权</dt><dd>权限与检查页把通知使用权、悬浮窗、电池优化、自启动的真实状态列出来，点一行跳到该开的开关。</dd></div>
@@ -577,6 +577,7 @@ footer a:hover{color:var(--brand)}
           <div><b>系统</b> Android 9（API 28）及以上</div>
           <div><b>装不上</b> 32 位老机器与 x86 模拟器</div>
           <div><b>怎么装</b> 浏览器下好直接装，第一次允许「安装未知应用」</div>
+          <div><b>从旧版升级</b> 先导出 .tally 备份，卸载旧版后再装新包并恢复</div>
           <div><b>下载入口</b> 这个地址永远给当前版本，发新版不用换链接</div>
         </div>
         <div class="cta">
@@ -587,7 +588,7 @@ footer a:hover{color:var(--brand)}
           <a class="btn ghost" href="https://github.com/guohangbk/tally-app/releases">历史版本</a>
           <a class="btn ghost" href="guide.html">使用指南</a>
         </div>
-        <p class="note">服务器只留当前那一个安装包，旧版本号访问不到；要回看历史版本去 Release 页。仓库里带一把测试签名钥匙，克隆下来不用配任何东西就能出包。</p>
+        <p class="note">服务器只留当前那一个安装包，旧版本号访问不到；要回看历史版本去 Release 页。官方包使用私有发布签名，校验方式见 Release 说明。</p>
       </div>
     </div>
   </section>

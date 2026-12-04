@@ -15,26 +15,43 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 fun tallyVersionCode(major: Int, minor: Int, patch: Int): Int = major * 10000 + minor * 100 + patch
 
 /**
- * 统一签名：debug 与 release 共用一把 keystore，两台机器、两台机器之间覆盖安装不会再撞签名。
+ * 正式签名只读本机私有配置，仓库里不再携带任何 keystore：
+ * - `local.properties` 的 `tally.release.*` 四项；
+ * - 或同名环境变量（点换成下划线并大写，如 `TALLY_RELEASE_KEYSTORE`）。
  *
- * 那把钥匙（`keystore/tally-unified.jks`）**随仓库一起提交**，用的是 Android 调试钥匙那一套公开常量
- * （store/key 口令 `android`，别名 `androiddebugkey`）——克隆下来不用任何配置就能 `assembleDebug`。
- * 它是测试钥匙，不是秘密：谁都能用同一把钥匙签出同签名的包，所以**真要正式发版请换成自己的钥匙**，
- * 换法是在仓库根的 `local.properties` 里覆盖下面这四项（`local.properties` 不进 git）。
+ * 配置了私钥时 debug/release 共用它，方便本机两个变体互相覆盖；没配置时 debug 走 AGP
+ * 默认调试钥匙、release 产出 unsigned APK。CI 不持有正式私钥，因此不会产出可发布的签名包。
  */
 val tallyLocalProps = Properties().apply {
     val propsFile = rootProject.file("local.properties")
     if (propsFile.exists()) propsFile.inputStream().use { load(it) }
 }
 
-fun tallySigningProp(key: String, fallback: String): String =
-    tallyLocalProps.getProperty(key)?.takeIf { it.isNotBlank() } ?: fallback
+fun tallySigningProp(key: String): String? =
+    tallyLocalProps.getProperty(key)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(key.uppercase().replace('.', '_'))?.takeIf { it.isNotBlank() }
 
-fun tallyKeystoreFile(path: String): File = file(path).apply {
-    if (!exists()) error(
-        "找不到签名文件 $path：仓库自带的是 tally-app/keystore/tally-unified.jks；" +
-            "若你在 local.properties 里覆盖了 tally.keystore，请确认该路径相对 tally-app/ 存在",
-    )
+val tallyReleaseKeystore: File? = tallySigningProp("tally.release.keystore")?.let { path ->
+    file(path).also {
+        if (!it.exists()) {
+            error("找不到私有签名文件 $path；请检查 local.properties 的 tally.release.keystore")
+        }
+    }
+}
+val tallyReleaseStorePassword = tallySigningProp("tally.release.storePassword")
+val tallyReleaseKeyAlias = tallySigningProp("tally.release.keyAlias")
+val tallyReleaseKeyPassword = tallySigningProp("tally.release.keyPassword")
+
+if (tallyReleaseKeystore != null) {
+    require(!tallyReleaseStorePassword.isNullOrBlank()) {
+        "已配置 tally.release.keystore，但缺少 tally.release.storePassword"
+    }
+    require(!tallyReleaseKeyAlias.isNullOrBlank()) {
+        "已配置 tally.release.keystore，但缺少 tally.release.keyAlias"
+    }
+    require(!tallyReleaseKeyPassword.isNullOrBlank()) {
+        "已配置 tally.release.keystore，但缺少 tally.release.keyPassword"
+    }
 }
 
 plugins {
@@ -50,12 +67,13 @@ android {
     compileSdkMinor = 0
 
     signingConfigs {
-        create("unified") {
-            // 相对 tally-app 模块目录，两台机器放在同一路径下即可复用。
-            storeFile = tallyKeystoreFile(tallySigningProp("tally.keystore", "keystore/tally-unified.jks"))
-            storePassword = tallySigningProp("tally.storePassword", "android")
-            keyAlias = tallySigningProp("tally.keyAlias", "androiddebugkey")
-            keyPassword = tallySigningProp("tally.keyPassword", "android")
+        if (tallyReleaseKeystore != null) {
+            create("tallyRelease") {
+                storeFile = tallyReleaseKeystore
+                storePassword = tallyReleaseStorePassword
+                keyAlias = tallyReleaseKeyAlias
+                keyPassword = tallyReleaseKeyPassword
+            }
         }
     }
 
@@ -66,8 +84,8 @@ android {
         // 0.2.0 → 200。已发布的 0.1.0 是 versionCode 1、0.1.1 是 101、
         // 0.1.2 是 102、0.1.3 是 103、0.1.4 是 104、0.1.5 是 105、0.1.6 是 106、0.1.7 是 107、
         // 0.1.8 是 108、0.1.9 是 109（0.1.0 当年没走公式，属历史事实，不再改）。
-versionCode = tallyVersionCode(major = 0, minor = 2, patch = 1)
-versionName = "0.2.1"
+        versionCode = tallyVersionCode(major = 0, minor = 2, patch = 2)
+        versionName = "0.2.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -82,11 +100,15 @@ versionName = "0.2.1"
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("unified")
+            if (tallyReleaseKeystore != null) {
+                signingConfig = signingConfigs.getByName("tallyRelease")
+            }
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("unified")
+            if (tallyReleaseKeystore != null) {
+                signingConfig = signingConfigs.getByName("tallyRelease")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

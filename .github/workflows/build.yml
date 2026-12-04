@@ -5,7 +5,7 @@
 # 到任何应用商店。它只跑**一个**全量 job：
 #   `:tally-app:build` —— 在干净的 Linux runner 上零配置跑全量：lint + 单测 +
 #   debug/release 两个变体打包。它同时证明「编得出来」「lint 干净」「测试通过」，
-#   发布前那条本地门槛在 CI 上也有了一份。artifact 挂测试报告与 release APK。
+#   发布前那条本地门槛在 CI 上也有了一份。artifact 只挂测试报告。
 #
 # 为什么只有一个 job：`build` 依赖 `check`，而 `check` 里已经有 `test`
 #   （`testDebugUnitTest` + `testReleaseUnitTest`）。再单开一个测试 job 等于同一批
@@ -17,11 +17,11 @@
 #   - workflow_dispatch → 手动指定 ref 跑一次。
 # PR 目标分支与 push 分支都收在 master，开发分支的 push 不重复触发。
 #
-# ── 【为什么零配置就能跑通】 ──────────────────────────────────────────────
-#   仓库自带一把测试签名钥匙 `tally-app/keystore/tally-unified.jks`
-#   （store/key 口令都是 `android`，别名 `androiddebugkey`），
-#   `tally-app/build.gradle.kts` 的 `signingConfigs` 默认值就是它；
-#   `local.properties` 不进 git，CI 上不存在，走默认值。**不需要任何 secret**。
+# ── 【签名与发布包】 ────────────────────────────────────────────────────────
+#   仓库不携带任何 keystore，正式签名只在本地通过 `local.properties` 或环境变量
+#   读取。CI 上没有私钥：debug 走 AGP 默认调试钥匙，release 产出 unsigned APK。
+#   workflow 不上传 APK，Release 与站点包由本地构建后用新私钥上传。
+#   这样 CI 不需要、也拿不到正式签名私钥。
 #
 # ── 【SDK 包 id】 ──────────────────────────────────────────────────────────
 #   `platforms;android-37.0`（AGP 解析 compileSdk=37 + minor=0 的结果）、
@@ -100,13 +100,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: 上传 release APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: tally-app-release-apk
-          path: tally-app/build/outputs/apk/release/tally-app-release.apk
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: 把 release APK 的 sha256 写进日志
-        run: sha256sum tally-app/build/outputs/apk/release/tally-app-release.apk
+      - name: 说明（不产出发版包）
+        run: |
+          echo "CI 不持有正式签名私钥，不上传可发布 APK。"
+          echo "发布包在本地用私有签名钥构建后上传 Release 与站点。"

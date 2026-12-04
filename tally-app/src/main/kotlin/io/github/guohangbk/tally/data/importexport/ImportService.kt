@@ -80,7 +80,7 @@ class ImportService(
         val categories = valid.mapNotNull { it.categoryL1Name }.toSet()
         return ImportPreview(
             sourceType = table.sourceType,
-            fileName = "",
+            fileName = table.fileName,
             encoding = table.encoding,
             headerRow = table.headerRow,
             totalRows = rows.size,

@@ -15,6 +15,7 @@ import java.time.format.DateTimeFormatter
 data class ParsedTable(
     val sourceType: ImportSourceType,
     val encoding: ImportEncoding,
+    val fileName: String,
     val headerRow: Int,
     val headers: List<String>,
     val rows: List<List<String>>,
@@ -24,6 +25,7 @@ data class ParsedTable(
 object ImportParsers {
     private val tallyHeaders = listOf("时间", "账本", "分类", "二级分类", "类型", "金额", "币种", "备注", "已报销", "记账者", "账单图片", "关联账单")
     private val qianjiHeaders = listOf("ID", "时间", "账本", "分类", "二级分类", "类型", "金额", "币种", "账户1", "账户2", "备注", "已报销", "手续费", "优惠券", "记账者", "账单标记", "标签", "账单图片", "关联账单")
+    private val kapiHeaders = listOf("日期", "时间", "类型", "金额", "一级分类", "二级分类", "标签", "账户", "计入收支", "计入预算", "所属账本", "备注", "分摊明细")
     private val alipayHeaders = listOf("记录时间", "分类", "收支类型", "金额", "备注", "账户", "来源", "标签")
 
     fun readTable(bytes: ByteArray, fileName: String, requested: ImportSourceType? = null): ParsedTable {
@@ -50,6 +52,7 @@ object ImportParsers {
         return ParsedTable(
             sourceType = source,
             encoding = encoding,
+            fileName = fileName,
             headerRow = headerIndex + 1,
             headers = headers,
             rows = data,
@@ -64,6 +67,7 @@ object ImportParsers {
     fun detectSource(headers: List<String>): ImportSourceType? {
         val set = headers.toSet()
         return when {
+            set.containsAll(kapiHeaders) -> ImportSourceType.KAPI
             set.containsAll(qianjiHeaders) -> ImportSourceType.QIANJI
             set.containsAll(alipayHeaders) -> ImportSourceType.ALIPAY
             set.containsAll(tallyHeaders) -> ImportSourceType.TEMPLATE
@@ -76,6 +80,7 @@ object ImportParsers {
         when (table.sourceType) {
             ImportSourceType.TEMPLATE -> parseTally(index + table.headerRow + 1, values)
             ImportSourceType.QIANJI -> parseQianji(index + table.headerRow + 1, values)
+            ImportSourceType.KAPI -> parseKapi(index + table.headerRow + 1, values)
             ImportSourceType.ALIPAY -> parseAlipay(index + table.headerRow + 1, values)
         }
     }
@@ -180,6 +185,52 @@ object ImportParsers {
         )
     }
 
+    /**
+     * 咔皮导出的主表是「收支账单」，日期和时间分列、金额是正数，收支方向看「类型」。
+     * 「所属账本」空着不是坏行：导入页会先选目标账本，文件里的账本只作为没有目标时的兜底。
+     * 「账户」「计入预算」「分摊明细」当前模型没有落点，只在预览里列为忽略列。
+     */
+    private fun parseKapi(rowNumber: Int, values: Map<String, String>): ParsedBillRow {
+        val rawType = values["类型"].orEmpty().trim()
+        val errors = mutableListOf<String>()
+        val date = values["日期"].orEmpty().trim()
+        val time = values["时间"].orEmpty().trim()
+        val occurred = parseDate(listOf(date, time).filter(String::isNotEmpty).joinToString(" "))
+            .also { if (it == null) errors += "时间无效" }
+        val signed = parseSignedAmount(values["金额"].orEmpty())
+        val amount = signed.first.also { if (it == null) errors += "金额无效" }
+        val refundRow = rawType == "退款"
+        val isRefund = refundRow || signed.second
+        val type = when {
+            refundRow || signed.second -> BillType.EXPENSE
+            else -> parseType(rawType)
+        }.also { if (it == null) errors += "类型无效" }
+        val category = values["一级分类"].orEmpty().trim().also { if (it.isEmpty()) errors += "缺少分类" }
+        val ledger = values["所属账本"].orEmpty().trim()
+        return ParsedBillRow(
+            rowNumber = rowNumber,
+            occurredAt = occurred,
+            ledgerName = ledger.ifEmpty { null },
+            categoryL1Name = category.ifEmpty { null },
+            categoryL2Name = values["二级分类"]?.trim()?.ifEmpty { null },
+            type = type,
+            amountMinor = amount,
+            currency = "CNY",
+            note = values["备注"]?.trim()?.ifEmpty { null },
+            source = BillSource.IMPORT,
+            excludedFromStats = parseIncluded(values["计入收支"]).not(),
+            isRefund = isRefund,
+            tagNames = parseTagNames(values["标签"]),
+            errors = errors,
+        )
+    }
+
+    /** 咔皮用「是/否」；顺手兼容 true/false 与 1/0，缺列按计入处理。 */
+    private fun parseIncluded(raw: String?): Boolean = when (raw?.trim()?.lowercase()) {
+        "否", "无", "不", "不计入", "false", "0", "no" -> false
+        else -> true
+    }
+
     /** 负数金额不判坏行：统一转成「支出 + 退款标记」，符号识别在 `Money.parseSignedAmount`。 */
 
     fun parseDate(raw: String?): Long? {
@@ -220,6 +271,7 @@ object ImportParsers {
         val ignored = when (source) {
             ImportSourceType.TEMPLATE -> emptyList()
             ImportSourceType.QIANJI -> listOf("账户1", "账户2", "手续费", "优惠券", "账单标记")
+            ImportSourceType.KAPI -> listOf("账户", "计入预算", "分摊明细")
             ImportSourceType.ALIPAY -> listOf("账户")
         }
         return ignored.filter(headers::contains)
@@ -233,6 +285,7 @@ object ImportParsers {
         get() = when (this) {
             ImportSourceType.TEMPLATE -> "Tally 模板"
             ImportSourceType.QIANJI -> "钱迹"
+            ImportSourceType.KAPI -> "咔皮记账"
             ImportSourceType.ALIPAY -> "支付宝"
         }
 }

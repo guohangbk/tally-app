@@ -45,7 +45,7 @@
 - **标签与回收站**：标签跨账本通用，搜索默认含任一、可切同时包含；删除是软删，可在保留期内恢复。
 - **桌面组件与长图**：多枚只读组件快速看数；统计和账本概览可导出脱敏长图。
 - **外观**：十套纯色皮肤 × 浅深两档，可跟随系统夜间模式。皮肤只换纸面、字色与主操作色，支出红、收入绿、小莉金不随换肤改变。
-- **备份与迁移**：`.tally` 加密备份包换机；CSV/XLSX 可导回；支持支付宝、钱迹、自有模板导入和 WebDAV 手动快照。
+- **备份与迁移**：`.tally` 加密备份包换机；CSV/XLSX 可导回；支持支付宝、钱迹、咔皮、自有模板导入和 WebDAV 手动快照。
 
 <p align="center">
   <img src="site/assets/shot-budget.jpg" width="190" alt="预算：总额与分类预算进度">
@@ -84,6 +84,8 @@ AI 是两个独立能力：
 | 系统  | Android 9（API 28）及以上     |
 | 安装  | 浏览器下载后直接安装，首次需允许「安装未知应用」 |
 
+> **签名轮换提示**：v0.2.1 及更早版本与后续版本不再使用同一把签名，不能直接覆盖安装。升级前先在旧版导出 `.tally` 备份（勾选包含图片），卸载旧版后再安装新包并恢复。`applicationId` 不变；API Key、WebDAV 口令与偏好不在备份里，需要重新配置。
+
 ## 本地构建
 
 优先复用本机已有环境：`GRADLE_USER_HOME=E:\dev\repository\gradle`。Windows 上如遇 Gradle loopback 连接问题，用 `JAVA_TOOL_OPTIONS` 指定一个仓库内临时目录作为 `jdk.net.unixdomain.tmpdir`，跑完删除。
@@ -94,7 +96,18 @@ $env:GRADLE_USER_HOME='E:\dev\repository\gradle'
 .\gradlew.bat :tally-app:testDebugUnitTest
 ```
 
-签名钥匙随仓库提供，可与本地 release 包互相覆盖安装。要用自己的钥匙，在 `local.properties` 里覆盖 `tally.keystore`、`tally.storePassword`、`tally.keyAlias` 和 `tally.keyPassword`。
+仓库不携带签名钥。正式包在本地用仓库外的私有 keystore 构建，在仓库根 `local.properties` 配置：
+
+```properties
+tally.release.keystore=E:/path/to/tally-release.jks
+tally.release.storePassword=<keystore 口令>
+tally.release.keyAlias=<别名>
+tally.release.keyPassword=<别名口令>
+```
+
+路径可以是绝对路径，也可以相对 `tally-app/`。配置后 debug 与 release 共用这把私钥；不配置时 debug 走 Android 默认调试钥匙、release 产出 unsigned 包，不能作为正式发布包。CI 不持有私钥，也不上传 APK。
+
+只想要一个能装的包：不配置密钥直接跑 `:tally-app:assembleDebug`，用 AGP 默认调试钥匙签名即可安装；要出可发布、可长期覆盖升级的 release 包，必须自备 keystore。旧版公开测试钥匙已废弃，不要再用它签任何新包。
 
 ## 文档与指南
 

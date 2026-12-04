@@ -163,7 +163,8 @@ private fun IngestSource.aiEnhanced(settings: TallySettings): Boolean = when (th
     IngestSource.SCREENSHOT -> settings.aiImageEnabled
     IngestSource.SHARE -> settings.aiQuickNoteEnabled
     IngestSource.NOTIFICATION -> settings.aiNotificationComplete
-    IngestSource.PAYMENT -> settings.aiPaymentComplete
+    // 支付页抓取（无障碍）已下线，来源枚举留着等以后有新的取数通道，当前没有消费方。
+    IngestSource.PAYMENT -> false
     IngestSource.CHAT -> true
 }
 

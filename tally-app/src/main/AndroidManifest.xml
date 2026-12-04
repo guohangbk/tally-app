@@ -21,6 +21,11 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- 模板保存后「打开文件夹」要拉起系统文件管理器；Android 11+ 不声明就看不见目录查看器。 -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="vnd.android.document/directory" />
+        </intent>
     </queries>
 
     <application

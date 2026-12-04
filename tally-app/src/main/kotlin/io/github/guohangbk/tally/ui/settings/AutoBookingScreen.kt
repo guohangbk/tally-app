@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
  * 自动记账：机器记账这一块的总开关页。
  *
  * 上半是「自动入口」——通知抓取与待确认角标，开关点了先走系统授权，
- * 授权回来自动点亮；下半是「AI 提取」的五个入口开关，没配服务商一律显示成关。
+ * 授权回来自动点亮；下半是「AI 提取」的四个入口开关，没配服务商一律显示成关。
  *
  * 口径只有一句：**规则永远先跑**，缺金额或缺分类才交给 AI 提取；关掉的那一路
  * 就纯粹在本机跑完（最快，也不往外发）。落库一律要人点，页面不开任何「自动写账」的口子。
@@ -136,13 +136,6 @@ fun AutoBookingSettingsScreen(
                 )
                 SettingsDivider()
                 SettingsSwitchRow(
-                    checked = state.settings.aiPaymentComplete && aiReady,
-                    onCheckedChange = viewModel::setPaymentComplete,
-                    label = "支付页补全",
-                    description = "卡上缺分类时，交给 AI 补",
-                )
-                SettingsDivider()
-                SettingsSwitchRow(
                     checked = state.settings.aiNotificationComplete && aiReady,
                     onCheckedChange = viewModel::setNotificationComplete,
                     label = "通知补全",
@@ -156,14 +149,14 @@ fun AutoBookingSettingsScreen(
 }
 
 /**
- * 五个开关各自的说明已经写清了「这一步会走 AI」，所以顶部只在**开了也不生效**时补一句：
+ * 四个开关各自的说明已经写清了「这一步会走 AI」，所以顶部只在**开了也不生效**时补一句：
  * 总开关关着、或还没配服务商。其余情况这人话是多余的。
  */
 @Composable
 private fun AutoBookingNotice(assistantOn: Boolean, providerReady: Boolean) {
     val text = when {
-        !assistantOn -> "设置里的 AI 开关还关着，这五个开关打开也不会生效"
-        !providerReady -> "还没配服务商，这五个开关打开也不会生效，先去「服务商配置」加一家"
+        !assistantOn -> "设置里的 AI 开关还关着，这四个开关打开也不会生效"
+        !providerReady -> "还没配服务商，这四个开关打开也不会生效，先去「服务商配置」加一家"
         else -> return
     }
     Text(text = text, style = TallyType.helper, color = tallyColors.ink3)
@@ -315,8 +308,6 @@ class AutoBookingViewModel(private val graph: AppGraph) : ViewModel() {
     fun setImageEnhanced(enabled: Boolean) = toggleAi(enabled) { graph.preferences.setAiImageEnabled(it) }
 
     fun setQuickNoteEnhanced(enabled: Boolean) = toggleAi(enabled) { graph.preferences.setAiQuickNoteEnabled(it) }
-
-    fun setPaymentComplete(enabled: Boolean) = toggleAi(enabled) { graph.preferences.setAiPaymentComplete(it) }
 
     fun setNotificationComplete(enabled: Boolean) = toggleAi(enabled) { graph.preferences.setAiNotificationComplete(it) }
 

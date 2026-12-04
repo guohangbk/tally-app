@@ -3,9 +3,11 @@ package io.github.guohangbk.tally.data.storage
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import java.io.File
@@ -80,6 +82,33 @@ object PublicDownloads {
                 writtenAt = file.lastModified(),
                 location = "${Environment.DIRECTORY_DOWNLOADS}/$DIR_NAME/$name",
             )
+        }
+    }
+
+    /**
+     * 打开系统文件管理器里的「下载/Tally」。
+     *
+     * MediaStore 没有“文件夹 URI”这种东西，能直接定位文件夹的是 DocumentsUI 的 externalstorage
+     * 文档 ID。不同文件管理器对 MIME 的处理不一致，所以先带目录 MIME 试一次，不行再退回只带 URI。
+     * 返回 false 时由页面提示用户自己去「下载/Tally」找，不静默失败。
+     */
+    fun openFolder(context: Context): Boolean {
+        val uri = DocumentsContract.buildDocumentUri(
+            "com.android.externalstorage.documents",
+            "primary:${Environment.DIRECTORY_DOWNLOADS}/$DIR_NAME",
+        )
+        val attempts = listOf(
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            },
+            Intent(Intent.ACTION_VIEW).apply {
+                data = uri
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            },
+        )
+        return attempts.any { intent ->
+            runCatching { context.startActivity(intent) }.isSuccess
         }
     }
 
