@@ -749,10 +749,13 @@ private fun TallyAppShell(
                         )
                     }
                     composable(Routes.BACKUP) {
+                        // 恢复成功会先把 onboarding_completed 写 true，再回调这里；用入场时捕获的
+                        // 值判断，不能读不断变化的 onboardingDone，否则可能错过回首页。
+                        val enteredFromOnboarding = remember { !onboardingDone }
                         BackupScreen(
                             onBack = { navController.popBackStack() },
                             // 恢复只在引导期替他落到首页；从设置页进来的该留在设置流里。
-                            onRestored = { if (!onboardingDone) goHome() },
+                            onRestored = { if (enteredFromOnboarding) goHome() },
                         )
                     }
                     composable(Routes.BUDGET) {

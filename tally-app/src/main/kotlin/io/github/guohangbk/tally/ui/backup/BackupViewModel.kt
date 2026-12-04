@@ -106,37 +106,42 @@ class BackupViewModel(
 
     /** 备份历史就是下载目录里那批 .tally 文件：本地优先，不额外建表。 */
     fun refreshHistory() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val rows = runCatching {
-                PublicDownloads.list(context, ".tally").map { file ->
-                    SavedBackup(
-                        fileName = file.name,
-                        uri = file.uri,
-                        absolutePath = file.location,
-                        sizeBytes = file.sizeBytes,
-                        digest = "",
-                        createdAt = file.writtenAt,
-                        billCount = 0,
-                        includesImages = false,
-                    )
-                }
-            }.getOrDefault(emptyList())
+        viewModelScope.launch {
+            val rows = withContext(Dispatchers.IO) {
+                runCatching {
+                    PublicDownloads.list(context, ".tally").map { file ->
+                        SavedBackup(
+                            fileName = file.name,
+                            uri = file.uri,
+                            absolutePath = file.location,
+                            sizeBytes = file.sizeBytes,
+                            digest = "",
+                            createdAt = file.writtenAt,
+                            billCount = 0,
+                            includesImages = false,
+                        )
+                    }
+                }.getOrDefault(emptyList())
+            }
             local.value = local.value.copy(history = rows)
         }
     }
 
     fun export(password: String) = runAction {
-        val result = graph.backupService.export(
-            io.github.guohangbk.tally.domain.model.BackupOptions(
-                password = password,
-                includeImages = local.value.includeImages,
-            ),
-        )
-        val saved = write(result.fileName, result.bytes)
+        val result = withContext(Dispatchers.IO) {
+            graph.backupService.export(
+                io.github.guohangbk.tally.domain.model.BackupOptions(
+                    password = password,
+                    includeImages = local.value.includeImages,
+                ),
+            )
+        }
+        val saved = withContext(Dispatchers.IO) {
+            write(result.fileName, result.bytes).copy(digest = sha256Hex(result.bytes).take(12))
+        }
         graph.preferences.setLastBackupAt(result.manifest.createdAt)
         local.value = local.value.copy(
             exportResult = saved.copy(
-                digest = sha256Hex(result.bytes).take(12),
                 billCount = result.manifest.billCount,
                 includesImages = result.manifest.includesImages,
             ),
@@ -170,7 +175,10 @@ class BackupViewModel(
     fun restore(password: String, onRestored: () -> Unit = {}) {
         val pending = local.value.pendingRestore ?: return
         runAction {
-            val result = graph.backupService.restore(pending.bytes, password)
+            // 恢复会整库替换，重活留在 IO；completeOnboarding、状态回流与导航必须回主线程。
+            val result = withContext(Dispatchers.IO) {
+                graph.backupService.restore(pending.bytes, password)
+            }
             graph.preferences.completeOnboarding()
             graph.notifyDataReplaced()
             local.value = local.value.copy(
@@ -182,7 +190,7 @@ class BackupViewModel(
     }
 
     fun testWebDav(config: WebDavConfig, password: String) = runAction {
-        val result = graph.webDavRepository.test(config, password)
+        val result = withContext(Dispatchers.IO) { graph.webDavRepository.test(config, password) }
         local.value = local.value.copy(notice = result.message)
         if (!result.success) throw IllegalStateException(result.message)
     }
@@ -191,29 +199,37 @@ class BackupViewModel(
     fun saveWebDav(config: WebDavConfig, password: String) = testWebDav(config, password)
 
     fun refreshRemote() = runAction {
-        remote.value = graph.webDavRepository.list()
+        remote.value = withContext(Dispatchers.IO) { graph.webDavRepository.list() }
         remoteLoaded.value = true
         local.value = local.value.copy(notice = "远端文件 ${remote.value.size} 个")
     }
 
     fun uploadToWebDav(password: String) = runAction {
-        val result = graph.backupService.export(
-            io.github.guohangbk.tally.domain.model.BackupOptions(
-                password = password,
-                includeImages = local.value.includeImages,
-            ),
-        )
-        write(result.fileName, result.bytes)
-        graph.webDavRepository.upload(result.fileName, result.bytes)
-        remote.value = runCatching { graph.webDavRepository.list() }.getOrDefault(remote.value)
+        val result = withContext(Dispatchers.IO) {
+            graph.backupService.export(
+                io.github.guohangbk.tally.domain.model.BackupOptions(
+                    password = password,
+                    includeImages = local.value.includeImages,
+                ),
+            )
+        }
+        withContext(Dispatchers.IO) {
+            write(result.fileName, result.bytes)
+            graph.webDavRepository.upload(result.fileName, result.bytes)
+        }
+        remote.value = withContext(Dispatchers.IO) {
+            runCatching { graph.webDavRepository.list() }.getOrDefault(remote.value)
+        }
         remoteLoaded.value = true
         local.value = local.value.copy(notice = "已上传 ${result.fileName}")
         refreshHistory()
     }
 
     fun downloadFromWebDav(file: WebDavFile) = runAction {
-        val bytes = graph.webDavRepository.download(file.name)
-        val manifest = graph.backupService.inspect(bytes)
+        val (bytes, manifest) = withContext(Dispatchers.IO) {
+            val data = graph.webDavRepository.download(file.name)
+            data to graph.backupService.inspect(data)
+        }
         local.value = local.value.copy(
             pendingRestore = PendingRestore(manifest, bytes, file.name),
             notice = "已下载 ${file.name}，请确认后恢复",
@@ -245,7 +261,9 @@ class BackupViewModel(
         viewModelScope.launch {
             local.value = local.value.copy(busy = true, error = null)
             try {
-                withContext(Dispatchers.IO) { block() }
+                // 这里保持主线程：block 里的状态回流与 onRestored 导航都在主线程执行；
+                // 真正读写磁盘、数据库与网络的片段由各 action 自己 withContext(IO)。
+                block()
                 local.value = local.value.copy(busy = false)
             } catch (cancellation: CancellationException) {
                 throw cancellation

@@ -33,10 +33,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -152,6 +154,10 @@ class BillEntryViewModel(
 
     private val initialLedgerId = prefillLedgerId ?: graph.activeLedgerId ?: graph.cachedDefaultLedgerId
 
+    private val categoryType = MutableStateFlow(
+        if ((prefillType ?: BillType.EXPENSE) == BillType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE,
+    )
+
     private val local = MutableStateFlow(
         BillEntryUiState(
             editing = billId != null,
@@ -190,6 +196,18 @@ class BillEntryViewModel(
                 local.value = local.value.copy(tagChoices = rows)
             }
         }
+        // 记账页从中途的「添加二级分类」返回时 ViewModel 还活着，不能靠重新进页拿新数据。
+        // 直接订阅分类表：新增、改名、排序、归档都会把新列表送回这一页。
+        viewModelScope.launch(Dispatchers.IO) {
+            categoryType.collectLatest { type ->
+                graph.billRepository.observeActiveCategories(type).collect { rows ->
+                    if (categoryType.value != type) return@collect
+                    local.update { current ->
+                        if (categoryTypeOf(current.type) == type) current.copy(categories = rows) else current
+                    }
+                }
+            }
+        }
     }
 
     val settings: StateFlow<TallySettings> = graph.preferences.settings
@@ -221,8 +239,7 @@ class BillEntryViewModel(
                 loadExisting(billId)
             } else {
                 val current = local.value.copy(ledgerId = ledgerId, timePrecision = precision)
-                val categoryType = if (current.type == BillType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
-                val categories = graph.billRepository.activeCategories(categoryType)
+                val categories = graph.billRepository.observeActiveCategories(categoryTypeOf(current.type)).first()
                 // 「再记一笔」带来的预填优先；只有空白进入才回忆上次用的分类（AC-F1-1）。
                 val preferred = if (current.categoryL1Id == null) {
                     graph.billRepository.preferredCategory(current.type)
@@ -601,8 +618,9 @@ class BillEntryViewModel(
     }
 
     private suspend fun loadCategories(type: BillType) {
-        val categoryType = if (type == BillType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
-        val categories = graph.billRepository.activeCategories(categoryType)
+        val target = categoryTypeOf(type)
+        categoryType.value = target
+        val categories = graph.billRepository.observeActiveCategories(target).first()
         local.value = local.value.copy(categories = categories)
     }
 
@@ -610,9 +628,8 @@ class BillEntryViewModel(
         val item = graph.billRepository.find(id) ?: return
         val bill = item.bill
         val type = runCatching { BillType.valueOf(bill.type) }.getOrDefault(BillType.EXPENSE)
-        val categories = graph.billRepository.activeCategories(
-            if (type == BillType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE,
-        )
+        categoryType.value = categoryTypeOf(type)
+        val categories = graph.billRepository.observeActiveCategories(categoryType.value).first()
         local.value = local.value.copy(
             editing = true,
             billId = bill.id,
@@ -659,6 +676,9 @@ internal fun formatEntryAmount(minor: Long): String {
     val cents = minor % 100
     return "${minor / 100}.${cents.toString().padStart(2, '0')}"
 }
+
+private fun categoryTypeOf(type: BillType): CategoryType =
+    if (type == BillType.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
 
 /** 单个数字项最长 99999999.99（11 个字符），整条式子最长 24 个字符。 */
 private const val MAX_TERM_LENGTH = 11

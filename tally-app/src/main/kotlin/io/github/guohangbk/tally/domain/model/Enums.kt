@@ -43,6 +43,7 @@ enum class CategoryType {
 enum class ImportSourceType {
     TEMPLATE,
     QIANJI,
+    KAPI,
     ALIPAY,
 }
 

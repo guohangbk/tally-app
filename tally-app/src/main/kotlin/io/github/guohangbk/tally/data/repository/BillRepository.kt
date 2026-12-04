@@ -593,6 +593,9 @@ class BillRepository(
     suspend fun rememberCategory(l1Id: String?, l2Id: String?) =
         preferences.rememberLastCategory(l1Id, l2Id)
 
+    override fun observeActiveCategories(type: CategoryType): Flow<List<CategoryEntity>> =
+        categoryDao.observeActive(type.name)
+
     override suspend fun activeCategories(type: CategoryType): List<CategoryEntity> =
         categoryDao.findActive(type.name)
 

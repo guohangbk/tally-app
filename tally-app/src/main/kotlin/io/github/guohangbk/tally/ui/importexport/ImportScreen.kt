@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.guohangbk.tally.data.storage.PublicDownloads
 import io.github.guohangbk.tally.di.rememberAppGraph
 import io.github.guohangbk.tally.domain.formatAmount
 import io.github.guohangbk.tally.domain.model.DuplicateRow
@@ -53,9 +55,11 @@ import io.github.guohangbk.tally.ui.design.TallyCard
 import io.github.guohangbk.tally.ui.design.TallyConfirmDialog
 import io.github.guohangbk.tally.ui.design.TallySegmented
 import io.github.guohangbk.tally.ui.design.TallyTag
+import io.github.guohangbk.tally.ui.design.TallyToast
 import io.github.guohangbk.tally.ui.design.TallyToastEffects
 import io.github.guohangbk.tally.ui.design.TallyType
 import io.github.guohangbk.tally.ui.design.TagTone
+import io.github.guohangbk.tally.ui.design.ToastTone
 import io.github.guohangbk.tally.ui.design.tallyColors
 import io.github.guohangbk.tally.ui.shell.TallyTopBar
 import kotlinx.coroutines.launch
@@ -74,6 +78,7 @@ fun ImportScreen(onBack: () -> Unit, onGoHome: () -> Unit = onBack) {
     var advanced by remember { mutableStateOf(false) }
     var askTemplate by remember { mutableStateOf(false) }
     var askDuplicates by remember { mutableStateOf(false) }
+    var showTemplateSaved by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             advanced = false
@@ -101,10 +106,6 @@ fun ImportScreen(onBack: () -> Unit, onGoHome: () -> Unit = onBack) {
 
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 15.dp)) {
             StepBar(stage, state.fileName, state.preview?.totalRows)
-            state.savedNotice?.let { where ->
-                Text("模板已存到 $where", style = TallyType.helper, color = colors.brand)
-                Spacer(Modifier.height(8.dp))
-            }
             when (stage) {
                 0 -> SourceStep(
                     state = state,
@@ -156,6 +157,19 @@ fun ImportScreen(onBack: () -> Unit, onGoHome: () -> Unit = onBack) {
                 askTemplate = false
                 openPicker(picker)
             },
+        )
+    }
+
+    LaunchedEffect(state.savedNotice) {
+        if (state.savedNotice != null) showTemplateSaved = true
+    }
+
+    if (showTemplateSaved && state.savedNotice != null) {
+        TallyConfirmDialog(
+            title = "模板已保存",
+            message = "文件在 ${state.savedNotice}\n\n请按照模板格式填充数据，数据准备完毕后，可在此处继续导入。",
+            dismissLabel = "知道了",
+            onDismiss = { showTemplateSaved = false },
         )
     }
 
@@ -247,6 +261,12 @@ private fun SourceStep(state: ImportUiState, onPick: (ImportSourceType) -> Unit)
             selected = state.sourceType == ImportSourceType.QIANJI,
             badge = "推荐",
             onClick = { onPick(ImportSourceType.QIANJI) },
+        )
+        SourceCard(
+            title = "咔皮记账导入",
+            subtitle = "XLSX · 收支账单 · 分类、标签与不计入收支",
+            selected = state.sourceType == ImportSourceType.KAPI,
+            onClick = { onPick(ImportSourceType.KAPI) },
         )
         SourceCard(
             title = "支付宝数据导入",

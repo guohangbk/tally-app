@@ -279,6 +279,8 @@ interface BillRepositoryContract {
     suspend fun save(draft: BillDraft): String
     suspend fun find(id: String): BillListItem?
     suspend fun delete(id: String)
+    /** 记账页的分类列表：新增、改名、归档后要跟着库变，不能只在进页时取一次快照。 */
+    fun observeActiveCategories(type: CategoryType): Flow<List<CategoryEntity>>
     suspend fun activeCategories(type: CategoryType): List<CategoryEntity>
     suspend fun defaultLedgerId(): String?
 }

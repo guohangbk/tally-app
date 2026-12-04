@@ -171,7 +171,9 @@ class ImportViewModel(
             try {
                 val bytes = withContext(Dispatchers.IO) { graph.exportService.templateCsv() }
                 val saved = withContext(Dispatchers.IO) {
-                    PublicDownloads.write(context, "tally_template.csv", "text/csv", bytes)
+                    // 模板是同一件东西，重下就覆盖原文件；否则 MediaStore 会堆出
+                    // tally_template (1).csv / (2).csv，弹窗里的路径也会跟真实文件对不上。
+                    PublicDownloads.write(context, "tally_template.csv", "text/csv", bytes, replace = true)
                 }
                 local.value = local.value.copy(savedNotice = saved.location, error = null)
             } catch (failure: Exception) {

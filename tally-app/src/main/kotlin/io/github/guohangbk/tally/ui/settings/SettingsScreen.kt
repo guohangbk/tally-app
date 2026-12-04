@@ -298,7 +298,7 @@ fun SettingsScreen(
             SettingsSection(title = "数据") {
                 SettingsNavRow(
                     title = "导入账单",
-                    subtitle = "模板、钱迹、支付宝，选文件后预览与对账",
+                    subtitle = "模板、钱迹、咔皮、支付宝，选文件后预览与对账",
                     iconKey = "import",
                     onClick = onOpenImport,
                 )
