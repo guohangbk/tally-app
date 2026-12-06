@@ -35,10 +35,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.guohangbk.tally.di.rememberAppGraph
+import io.github.guohangbk.tally.domain.license.EntitlementState
+import io.github.guohangbk.tally.domain.license.FreeQuota
+import io.github.guohangbk.tally.domain.license.ProFeature
 import io.github.guohangbk.tally.domain.formatAmount
 import io.github.guohangbk.tally.domain.model.RecurringPeriodRow
 import io.github.guohangbk.tally.domain.model.RecurringRuleView
 import io.github.guohangbk.tally.domain.model.RecurringStatus
+import io.github.guohangbk.tally.ui.common.FreeQuotaDialog
 import io.github.guohangbk.tally.ui.common.tallyViewModel
 import io.github.guohangbk.tally.ui.design.ButtonVariant
 import io.github.guohangbk.tally.ui.design.CardActionTone
@@ -71,13 +75,20 @@ import java.util.Locale
  * 超过阈值的补账必须由用户确认，不静默改账。
  */
 @Composable
-fun RecurringScreen(onBack: () -> Unit, onCreate: () -> Unit, onEdit: (String) -> Unit = {}) {
+fun RecurringScreen(
+    onBack: () -> Unit,
+    onCreate: () -> Unit,
+    onEdit: (String) -> Unit = {},
+    onOpenPro: () -> Unit = {},
+) {
     val graph = rememberAppGraph()
     val viewModel = tallyViewModel { RecurringViewModel(graph) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val entitlement by graph.entitlements.state.collectAsStateWithLifecycle(initialValue = EntitlementState())
     val detail by viewModel.detail.collectAsStateWithLifecycle()
     val colors = tallyColors
     var confirmAction by remember { mutableStateOf<ConfirmAction?>(null) }
+    var showQuotaDialog by remember { mutableStateOf(false) }
 
     // 状态写在每张卡上，所以列表不再按状态分段：进行中排前面，已结束沉底。
     val items = state.items.sortedBy {
@@ -87,6 +98,8 @@ fun RecurringScreen(onBack: () -> Unit, onCreate: () -> Unit, onEdit: (String) -
             else -> 2
         }
     }
+    val canCreate = state.items.count { it.occupiesQuota } < FreeQuota.RECURRING ||
+        entitlement.canUse(ProFeature.UNLIMITED_RECURRING)
 
     Column(modifier = Modifier.fillMaxSize().background(colors.paper)) {
         TallyTopBar(
@@ -96,7 +109,7 @@ fun RecurringScreen(onBack: () -> Unit, onCreate: () -> Unit, onEdit: (String) -
                 TallyIconAction(
                     iconKey = "plus",
                     contentDescription = "新建周期任务",
-                    onClick = onCreate,
+                    onClick = { if (canCreate) onCreate() else showQuotaDialog = true },
                 )
             },
         )
@@ -201,6 +214,18 @@ fun RecurringScreen(onBack: () -> Unit, onCreate: () -> Unit, onEdit: (String) -
             loading = sheet.loading,
             onDismiss = viewModel::closeDetail,
             onCatchUp = if (sheet.view.pendingCount > 0) ({ viewModel.catchUp(sheet.view.rule.id) }) else null,
+        )
+    }
+
+    if (showQuotaDialog) {
+        FreeQuotaDialog(
+            feature = "周期任务",
+            limit = FreeQuota.RECURRING,
+            onDismiss = { showQuotaDialog = false },
+            onOpenPro = {
+                showQuotaDialog = false
+                onOpenPro()
+            },
         )
     }
 }

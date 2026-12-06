@@ -4,12 +4,13 @@
 # 这个 workflow **不发布任何东西**：不出 Release、不签正式包、不打 tag、不上传
 # 到任何应用商店。它只跑**一个**全量 job：
 #   `:tally-app:build` —— 在干净的 Linux runner 上零配置跑全量：lint + 单测 +
-#   debug/release 两个变体打包。它同时证明「编得出来」「lint 干净」「测试通过」，
+#   每个已注册 flavor 的 debug/release 变体打包。公仓只有 free，私仓是 free + pro。
+#   它同时证明「编得出来」「lint 干净」「测试通过」，
 #   发布前那条本地门槛在 CI 上也有了一份。artifact 只挂测试报告。
 #
-# 为什么只有一个 job：`build` 依赖 `check`，而 `check` 里已经有 `test`
-#   （`testDebugUnitTest` + `testReleaseUnitTest`）。再单开一个测试 job 等于同一批
-#   用例跑两遍，还要各自预热一份 Gradle 缓存，纯属浪费 runner 时间。
+# 为什么只有一个 job：`build` 依赖 `check`，而 `check` 里已经覆盖所有已注册 flavor
+#   的单元测试。再单开一个测试 job 等于同一批用例跑两遍，还要各自预热一份 Gradle
+#   缓存，纯属浪费 runner 时间。
 #
 # 触发：
 #   - PR 到 `master` / `main` → 跑一次，检查挂在 PR 上（门禁）；
@@ -20,7 +21,7 @@
 # ── 【签名与发布包】 ────────────────────────────────────────────────────────
 #   仓库不携带任何 keystore，正式签名只在本地通过 `local.properties` 或环境变量
 #   读取。CI 上没有私钥：debug 走 AGP 默认调试钥匙，release 产出 unsigned APK。
-#   workflow 不上传 APK，Release 与站点包由本地构建后用新私钥上传。
+#   workflow 不上传 APK；GitHub Release 的 free 包与站点的 pro 包都由本地构建后上传。
 #   这样 CI 不需要、也拿不到正式签名私钥。
 #
 # ── 【SDK 包 id】 ──────────────────────────────────────────────────────────

@@ -1,18 +1,14 @@
 package io.github.guohangbk.tally
 
 import android.app.Application
-import android.content.ComponentName
-import android.service.notification.NotificationListenerService
 import io.github.guohangbk.tally.data.debug.CrashInfo
 import io.github.guohangbk.tally.data.debug.DebugLog
-import io.github.guohangbk.tally.data.notify.NotificationAccess
-import io.github.guohangbk.tally.data.notify.NotificationCaptureService
+import io.github.guohangbk.tally.data.notify.ensureNotificationCaptureBound
 import io.github.guohangbk.tally.di.AppGraph
 import io.github.guohangbk.tally.work.AutomationWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -40,15 +36,7 @@ class TallyApplication : Application() {
         // 装包更新或进程被系统杀掉以后，通知监听经常停在「已授权、但没连上」的状态（小米上实测会掉）。
         // 启动时主动要一次重绑：没授权、或抓取关着时什么都不做。
         appScope.launch {
-            val captureOn = runCatching { graph.preferences.settings.first().notificationCaptureEnabled }
-                .getOrDefault(false)
-            if (captureOn && NotificationAccess.enabled(this@TallyApplication)) {
-                runCatching {
-                    NotificationListenerService.requestRebind(
-                        ComponentName(this@TallyApplication, NotificationCaptureService::class.java),
-                    )
-                }.onSuccess { DebugLog.log("通知抓取", "启动时重绑通知监听") }
-            }
+            ensureNotificationCaptureBound(this@TallyApplication)
         }
         // 启动即补执行：WorkManager 在国产 ROM 上可能被延迟，启动路径必须自己兜底。
         appScope.launch {

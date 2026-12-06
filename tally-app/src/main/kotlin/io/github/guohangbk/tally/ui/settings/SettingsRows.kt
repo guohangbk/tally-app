@@ -132,6 +132,54 @@ internal fun SettingsNestedSwitchRow(
     }
 }
 
+/** 子级导航行：同样用缩进和左侧竖线挂在父项下面，用来打开一个更细的参数。 */
+@Composable
+internal fun SettingsNestedNavRow(
+    title: String,
+    value: String,
+    onClick: () -> Unit,
+) {
+    val colors = tallyColors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp)
+            .height(IntrinsicSize.Min),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(2.dp)
+                .fillMaxHeight()
+                .padding(vertical = 8.dp)
+                .background(colors.line, RoundedCornerShape(1.dp)),
+        )
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 12.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onClick)
+                .padding(vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = TallyType.listTitle.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = colors.ink2,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = value,
+                style = TallyType.helper.copy(fontWeight = FontWeight.Medium),
+                color = colors.ink2,
+                maxLines = 1,
+            )
+            Spacer(Modifier.width(4.dp))
+            TallyRowChevron()
+        }
+    }
+}
+
 /** 说明行末尾的文字链：品牌色、不加底色，别做成第二个按钮把一行说明挤成两行。 */
 @Composable
 internal fun SettingsInlineLink(text: String, onClick: () -> Unit) {

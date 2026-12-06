@@ -88,6 +88,19 @@ class InstallmentPlanViewTest {
     }
 
     @Test
+    fun `只有进行中的分期占免费名额`() {
+        fun quota(status: String) = InstallmentPlanView(
+            plan = basePlan.copy(status = status),
+            ledgerName = "L", categoryPath = "C",
+            periods = periods(1), depositedPeriods = emptySet(),
+        ).occupiesQuota
+
+        assertEquals(true, quota("ACTIVE"))
+        assertEquals(false, quota("FINISHED"))
+        assertEquals(false, quota("SETTLED_EARLY"))
+    }
+
+    @Test
     fun `应还日按月推进且不依赖系统默认时区`() {
         val first = java.time.LocalDate.of(2026, 1, 31)
         val due = io.github.guohangbk.tally.domain.schedule.InstallmentSchedule

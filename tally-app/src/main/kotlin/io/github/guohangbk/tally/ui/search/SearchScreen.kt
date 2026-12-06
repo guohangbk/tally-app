@@ -797,7 +797,7 @@ private fun CategoryFilterSheet(
             Text("筛选分类", style = TallyType.sectionTitle, color = colors.ink)
             Spacer(Modifier.height(5.dp))
             Text(
-                text = if (bothGroups) "点一级展开它的二级，也可只选一级；收支两组都摊开" else "点一级展开它的二级，也可只选一级",
+                text = "一级可直接选，点开还有二级",
                 style = TallyType.helper,
                 color = colors.ink3,
             )

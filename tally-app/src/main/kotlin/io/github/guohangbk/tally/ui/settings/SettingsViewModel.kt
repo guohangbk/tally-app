@@ -6,6 +6,7 @@ import io.github.guohangbk.tally.data.preferences.ThemeMode
 import io.github.guohangbk.tally.data.preferences.TallySettings
 import io.github.guohangbk.tally.data.update.UpdateCheck
 import io.github.guohangbk.tally.di.AppGraph
+import io.github.guohangbk.tally.domain.license.EntitlementState
 import io.github.guohangbk.tally.domain.model.TallyError
 import io.github.guohangbk.tally.domain.model.TallySkin
 import io.github.guohangbk.tally.domain.model.TimePrecision
@@ -38,6 +39,7 @@ data class SettingsUiState(
     val checkingUpdate: Boolean = false,
     /** 查到比安装包新的版本才非空，弹窗由它驱动。 */
     val updateAvailable: UpdateCheck.Available? = null,
+    val entitlement: EntitlementState = EntitlementState(),
 )
 
 /**
@@ -78,7 +80,8 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         graph.preferences.settings,
         business,
         signals,
-    ) { settings, (currency, startDay), ui ->
+        graph.entitlements.state,
+    ) { settings, (currency, startDay), ui, entitlement ->
         SettingsUiState(
             loaded = true,
             settings = settings,
@@ -89,6 +92,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             dialog = ui.dialog,
             checkingUpdate = ui.checkingUpdate,
             updateAvailable = ui.updateAvailable,
+            entitlement = entitlement,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -152,8 +156,6 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     fun setDailyReminderHour(hour: Int) = persist(notice = "每日提醒改到 ${hourLabel(hour)}") {
         graph.preferences.setDailyReminderHour(hour)
     }
-
-    fun setShowAmountOnLockscreen(show: Boolean) = persist { graph.preferences.setShowAmountOnLockscreen(show) }
 
     /**
      * 小莉的唯一开关，开与关都直接落库。

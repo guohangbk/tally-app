@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -101,27 +100,31 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                 )
             }
 
-            SettingsSection(title = "总开关") {
+            SettingsSection(title = "通知") {
                 SettingsSwitchRow(
                     checked = settings.notificationsEnabled,
                     onCheckedChange = viewModel::setNotificationsEnabled,
-                    label = "通知总开关",
-                    description = if (settings.notificationsEnabled) {
-                        "已开启，下面四类各自可关"
-                    } else {
-                        "已关闭，四类全部不发，补执行照常在后台跑"
-                    },
+                    label = "提醒总开关",
+                    description = "只管是否发提醒，周期与分期照常执行",
                 )
             }
 
             Spacer(Modifier.height(10.dp))
-            SettingsSection(title = "四类") {
+            SettingsSection(title = "提醒类型") {
                 SettingsSwitchRow(
                     checked = settings.notifyUnlogged,
                     onCheckedChange = viewModel::setNotifyUnlogged,
                     label = "当日未记账",
-                    description = "每天 ${hourLabel(settings.dailyReminderHour)}，当天没有任何账单才发",
+                    description = "当天没有任何账单才发",
                 )
+                if (settings.notifyUnlogged) {
+                    SettingsDivider()
+                    SettingsNestedNavRow(
+                        title = "提醒时刻",
+                        value = hourLabel(settings.dailyReminderHour),
+                        onClick = { hourPicker = true },
+                    )
+                }
                 SettingsDivider()
                 SettingsSwitchRow(
                     checked = settings.notifyRecurring,
@@ -146,21 +149,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(10.dp))
-            SettingsSection(title = "其他") {
-                SettingsNavRow(
-                    title = "每日提醒时刻",
-                    subtitle = "${hourLabel(settings.dailyReminderHour)}，错过则进 App 补发",
-                    iconKey = "clock",
-                    onClick = { hourPicker = true },
-                )
-                SettingsDivider()
-                SettingsSwitchRow(
-                    checked = settings.showAmountOnLockscreen,
-                    onCheckedChange = viewModel::setShowAmountOnLockscreen,
-                    label = "锁屏显示金额",
-                    description = "关闭时锁屏只显示「今天还没记账」这类句子",
-                )
-                SettingsDivider()
+            SettingsSection(title = "系统") {
                 SettingsNavRow(
                     title = "系统通知设置",
                     subtitle = "渠道、声音与打扰等级由系统管",
@@ -174,14 +163,6 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                 )
             }
 
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = "提醒不承诺准点，只承诺「今天之内」",
-                style = TallyType.helper,
-                color = colors.ink3,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -222,7 +203,7 @@ private fun PermissionNotice(
         }
         Spacer(Modifier.height(7.dp))
         Text(
-            text = "四类提醒都发不出去，但周期与分期照常补执行——提醒是通知，不是执行条件。",
+            text = "开启后才能收到提醒；周期与分期仍照常执行。",
             style = TallyType.helper,
             color = colors.ink2,
         )

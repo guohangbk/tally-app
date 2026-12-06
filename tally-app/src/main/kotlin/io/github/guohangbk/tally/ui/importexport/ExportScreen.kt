@@ -38,6 +38,8 @@ import io.github.guohangbk.tally.di.rememberAppGraph
 import io.github.guohangbk.tally.domain.model.BillType
 import io.github.guohangbk.tally.domain.model.ExportFormat
 import io.github.guohangbk.tally.domain.model.ExportOptions
+import io.github.guohangbk.tally.ui.common.LedgerPickerChoice
+import io.github.guohangbk.tally.ui.common.LedgerPickerDialog
 import io.github.guohangbk.tally.ui.common.TallyDatePickerDialog
 import io.github.guohangbk.tally.ui.common.formatDate
 import io.github.guohangbk.tally.ui.common.formatMonth
@@ -49,6 +51,8 @@ import io.github.guohangbk.tally.ui.design.ButtonVariant
 import io.github.guohangbk.tally.ui.design.InlineIcon
 import io.github.guohangbk.tally.ui.design.TallyButton
 import io.github.guohangbk.tally.ui.design.TallyCard
+import io.github.guohangbk.tally.ui.design.TallyListRow
+import io.github.guohangbk.tally.ui.design.TallyRowChevron
 import io.github.guohangbk.tally.ui.design.TallySegmented
 import io.github.guohangbk.tally.ui.design.TallyType
 import io.github.guohangbk.tally.ui.design.tallyColors
@@ -90,6 +94,7 @@ fun ExportScreen(onBack: () -> Unit) {
     var rowCount by remember { mutableStateOf(0) }
     var pickStart by remember { mutableStateOf(false) }
     var pickEnd by remember { mutableStateOf(false) }
+    var showLedgerPicker by remember { mutableStateOf(false) }
     var customStart by remember { mutableStateOf(monthStartOf()) }
     var customEnd by remember { mutableStateOf(startOfDay(System.currentTimeMillis())) }
 
@@ -133,20 +138,25 @@ fun ExportScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(4.dp))
             Field("格式") {
                 TallySegmented(
-                    options = listOf(ExportFormat.CSV to "CSV", ExportFormat.XLSX to "XLSX"),
+                    options = listOf(
+                        ExportFormat.CSV to "CSV",
+                        ExportFormat.XLSX to "XLSX",
+                    ),
                     selected = format,
                     onSelect = { format = it },
                 )
             }
             Field("账本") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Choice("全部账本", ledgerId == null) { ledgerId = null }
-                    state.ledgers.filter { !it.ledger.isArchived }.forEach { item ->
-                        Choice(item.ledger.name, ledgerId == item.ledger.id) { ledgerId = item.ledger.id }
-                    }
+                TallyCard(corner = 13, contentPadding = 12.dp) {
+                    TallyListRow(
+                        title = state.ledgers.firstOrNull { it.ledger.id == ledgerId }?.ledger?.name
+                            ?: "全部账本",
+                        subtitle = "导出全部账本，或只导一本",
+                        iconKey = "ledger",
+                        iconSize = 30,
+                        onClick = { showLedgerPicker = true },
+                        trailing = { TallyRowChevron() },
+                    )
                 }
             }
             Field("时间范围") {
@@ -199,7 +209,7 @@ fun ExportScreen(onBack: () -> Unit) {
                     onSelect = { includeImages = it },
                 )
             }
-            Field("13 列标准字段") {
+            Field("14 列标准字段") {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -292,6 +302,25 @@ fun ExportScreen(onBack: () -> Unit) {
             },
         )
     }
+
+    if (showLedgerPicker) {
+        LedgerPickerDialog(
+            title = "导出哪本账",
+            subtitle = "可以导出全部账本，也可以只导一本",
+            choices = buildList {
+                add(LedgerPickerChoice(id = null, label = "全部账本"))
+                state.ledgers.filter { !it.ledger.isArchived }.forEach { item ->
+                    add(LedgerPickerChoice(id = item.ledger.id, label = item.ledger.name))
+                }
+            },
+            selectedId = ledgerId,
+            onPick = { id ->
+                ledgerId = id
+                showLedgerPicker = false
+            },
+            onDismiss = { showLedgerPicker = false },
+        )
+    }
 }
 
 private fun formatSize(bytes: Long): String = when {
@@ -301,7 +330,7 @@ private fun formatSize(bytes: Long): String = when {
 }
 
 private val EXPORT_COLUMNS = listOf(
-    "ID", "时间", "账本", "分类", "二级分类", "类型", "金额", "币种", "备注", "已报销", "记账者", "账单图片", "关联账单",
+    "ID", "时间", "账本", "分类", "二级分类", "类型", "金额", "币种", "备注", "已报销", "记账者", "账单图片", "关联账单", "标签",
 )
 
 @Composable

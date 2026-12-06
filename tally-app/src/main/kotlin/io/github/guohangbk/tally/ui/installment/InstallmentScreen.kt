@@ -35,12 +35,16 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.guohangbk.tally.di.rememberAppGraph
+import io.github.guohangbk.tally.domain.license.EntitlementState
+import io.github.guohangbk.tally.domain.license.FreeQuota
+import io.github.guohangbk.tally.domain.license.ProFeature
 import io.github.guohangbk.tally.domain.formatAmount
 import io.github.guohangbk.tally.domain.formatRateBp
 import io.github.guohangbk.tally.domain.model.FeeMode
 import io.github.guohangbk.tally.domain.model.InstallmentPeriod
 import io.github.guohangbk.tally.domain.model.InstallmentPlanView
 import io.github.guohangbk.tally.domain.model.InstallmentStatus
+import io.github.guohangbk.tally.ui.common.FreeQuotaDialog
 import io.github.guohangbk.tally.ui.common.tallyViewModel
 import io.github.guohangbk.tally.ui.design.ButtonVariant
 import io.github.guohangbk.tally.ui.design.IconTile
@@ -76,17 +80,22 @@ fun InstallmentScreen(
     onBack: () -> Unit,
     onCreate: () -> Unit,
     onEdit: (String) -> Unit,
+    onOpenPro: () -> Unit = {},
 ) {
     val graph = rememberAppGraph()
     val viewModel = tallyViewModel { InstallmentViewModel(graph) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val entitlement by graph.entitlements.state.collectAsStateWithLifecycle(initialValue = EntitlementState())
     val colors = tallyColors
     var confirm by remember { mutableStateOf<InstallmentConfirm?>(null) }
     var dueTargetId by remember { mutableStateOf<String?>(null) }
     var detailId by remember { mutableStateOf<String?>(null) }
+    var showQuotaDialog by remember { mutableStateOf(false) }
     val today = LocalDate.now()
     val dueView = dueTargetId?.let { id -> state.items.firstOrNull { it.plan.id == id } }
     val detailView = detailId?.let { id -> state.items.firstOrNull { it.plan.id == id } }
+    val canCreate = state.items.count { it.occupiesQuota } < FreeQuota.INSTALLMENTS ||
+        entitlement.canUse(ProFeature.UNLIMITED_INSTALLMENTS)
 
     Column(modifier = Modifier.fillMaxSize().background(colors.paper)) {
         TallyTopBar(
@@ -96,7 +105,7 @@ fun InstallmentScreen(
                 TallyIconAction(
                     iconKey = "plus",
                     contentDescription = "新建分期",
-                    onClick = onCreate,
+                    onClick = { if (canCreate) onCreate() else showQuotaDialog = true },
                 )
             },
         )
@@ -194,6 +203,18 @@ fun InstallmentScreen(
                 // 先收起明细再弹补记：两层浮层叠着时焦点会打架。
                 detailId = null
                 dueTargetId = view.plan.id
+            },
+        )
+    }
+
+    if (showQuotaDialog) {
+        FreeQuotaDialog(
+            feature = "分期计划",
+            limit = FreeQuota.INSTALLMENTS,
+            onDismiss = { showQuotaDialog = false },
+            onOpenPro = {
+                showQuotaDialog = false
+                onOpenPro()
             },
         )
     }

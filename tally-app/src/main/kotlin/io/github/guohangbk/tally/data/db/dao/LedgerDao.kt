@@ -37,6 +37,10 @@ interface LedgerDao {
     @Query("SELECT COUNT(*) FROM ledger WHERE deleted_at IS NULL")
     suspend fun countActive(): Int
 
+    /** 免费额度只算未归档账本：归档不等于删除，但也不占当前使用额度。 */
+    @Query("SELECT COUNT(*) FROM ledger WHERE deleted_at IS NULL AND is_archived = 0")
+    suspend fun countActiveNotArchived(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(ledger: LedgerEntity)
 

@@ -79,6 +79,8 @@ import io.github.guohangbk.tally.data.debug.DebugLog
 import io.github.guohangbk.tally.data.ai.AssistantEntry
 import io.github.guohangbk.tally.data.notify.NotificationLink
 import io.github.guohangbk.tally.domain.ingest.IngestSource
+import io.github.guohangbk.tally.domain.license.EntitlementState
+import io.github.guohangbk.tally.domain.license.ProFeature
 import io.github.guohangbk.tally.di.rememberAppGraph
 import io.github.guohangbk.tally.ui.bill.BillDetailSheet
 import io.github.guohangbk.tally.domain.Period
@@ -162,6 +164,7 @@ fun TallyHomeScreen(
     val guidance = tallyViewModel(key = "home-guidance") { HomeGuidanceViewModel(graph) }
     val batch = tallyViewModel(key = "home-batch") { BillBatchViewModel(graph) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val entitlement by graph.entitlements.state.collectAsStateWithLifecycle(initialValue = EntitlementState())
     val guidanceState by guidance.state.collectAsStateWithLifecycle()
     // AI 真能用（总开关开着且配好了服务商）才会亮 ＋ 上的角标；右臂落到对话页就是可用。
     val aiReady = guidanceState.assistantEntry == AssistantEntry.Chat
@@ -523,6 +526,7 @@ fun TallyHomeScreen(
                 ledgerBillCount = state.ledgerBillCount,
                 categoryBadge = state.categoryBadge,
                 ledgerCount = state.ledgers.size,
+                pro = entitlement.pro,
                 showReimburse = state.settings.reimburseEnabled,
                 onDismiss = { scope.launch { drawerState.close() } },
                 onNavigate = { route ->
@@ -768,9 +772,9 @@ fun TallyHomeScreen(
                     }
                 },
                 xiaoliEntry = guidanceState.assistantEntry,
-                // 角标只在真会走 AI 时才亮：总开关关着、或压根没配服务商，都没有「增强」这回事。
-                voiceAi = aiReady && state.settings.aiVoiceEnabled,
-                imageAi = aiReady && state.settings.aiImageEnabled,
+                // 角标只在真会走 AI 时才亮：没配服务商、没有 Pro，或开关关着，都没有「增强」这回事。
+                voiceAi = aiReady && entitlement.canUse(ProFeature.AUTO_BOOKING) && state.settings.aiVoiceEnabled,
+                imageAi = aiReady && entitlement.canUse(ProFeature.AUTO_BOOKING) && state.settings.aiImageEnabled,
                 guide = coach != null,
                 voiceActive = recording,
                 // 滑离语音臂就该看见「松手会丢掉这一句」，所以取消态跟着手指走。

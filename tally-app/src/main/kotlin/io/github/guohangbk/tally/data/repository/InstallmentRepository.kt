@@ -5,7 +5,10 @@ import io.github.guohangbk.tally.data.db.dao.CategoryDao
 import io.github.guohangbk.tally.data.db.dao.InstallmentPlanDao
 import io.github.guohangbk.tally.data.db.dao.LedgerDao
 import io.github.guohangbk.tally.data.db.entity.InstallmentPlanEntity
+import io.github.guohangbk.tally.data.license.EntitlementRepository
 import io.github.guohangbk.tally.data.preferences.TallyPreferences
+import io.github.guohangbk.tally.domain.license.FreeQuota
+import io.github.guohangbk.tally.domain.license.ProFeature
 import io.github.guohangbk.tally.domain.model.BillType
 import io.github.guohangbk.tally.domain.model.InstallmentDraft
 import io.github.guohangbk.tally.domain.model.InstallmentEditDraft
@@ -33,6 +36,7 @@ class InstallmentRepository(
     /** 只读用途：查这一期到底有没有真实账单（生成水位不等于账上有钱）。 */
     private val billDao: BillDao,
     private val preferences: TallyPreferences,
+    private val entitlements: EntitlementRepository,
     private val now: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { UUID.randomUUID().toString() },
     private val zoneId: () -> ZoneId = ZoneId::systemDefault,
@@ -63,6 +67,11 @@ class InstallmentRepository(
     suspend fun find(id: String): InstallmentPlanEntity? = planDao.findById(id)
 
     suspend fun create(draft: InstallmentDraft): InstallmentPlanEntity {
+        if (planDao.countOccupyingQuota() >= FreeQuota.INSTALLMENTS &&
+            !entitlements.canUse(ProFeature.UNLIMITED_INSTALLMENTS)
+        ) {
+            throw TallyError.FreeQuotaExceeded("分期计划", FreeQuota.INSTALLMENTS)
+        }
         requireTargets(
             ledgerDao = ledgerDao,
             categoryDao = categoryDao,

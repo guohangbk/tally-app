@@ -13,6 +13,7 @@ local.properties
 *.jks
 *.keystore
 *.p12
+tally-license-private*
 *.hprof
 
 # OS files

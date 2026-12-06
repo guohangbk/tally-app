@@ -18,6 +18,9 @@ interface AppSettingDao {
     @Query("SELECT * FROM app_setting")
     suspend fun findAll(): List<AppSettingEntity>
 
+    @Query("SELECT * FROM app_setting")
+    fun observeAll(): Flow<List<AppSettingEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun put(setting: AppSettingEntity)
 

@@ -237,6 +237,7 @@ object IconLibrary {
         "backup" to R.drawable.ic_backup,
         "ban" to R.drawable.ic_ban,
         "battery" to R.drawable.ic_battery,
+        "bell" to R.drawable.ic_bell,
         "calendar" to R.drawable.ic_calendar,
         "camera" to R.drawable.ic_camera,
         "chart" to R.drawable.ic_chart,

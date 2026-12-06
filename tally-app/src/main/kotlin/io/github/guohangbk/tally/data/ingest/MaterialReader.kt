@@ -3,6 +3,7 @@ package io.github.guohangbk.tally.data.ingest
 import android.net.Uri
 import io.github.guohangbk.tally.data.attachment.AttachmentStore
 import io.github.guohangbk.tally.data.debug.DebugLog
+import io.github.guohangbk.tally.data.license.EntitlementRepository
 import io.github.guohangbk.tally.data.ocr.OcrOutcome
 import io.github.guohangbk.tally.data.ocr.ScreenshotTextReader
 import io.github.guohangbk.tally.data.preferences.TallyPreferences
@@ -11,6 +12,7 @@ import io.github.guohangbk.tally.domain.ingest.IngestRequest
 import io.github.guohangbk.tally.domain.ingest.IngestSource
 import io.github.guohangbk.tally.domain.ingest.IngestRedactor
 import io.github.guohangbk.tally.domain.ingest.IngestStage
+import io.github.guohangbk.tally.domain.license.ProFeature
 import kotlinx.coroutines.flow.first
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -20,6 +22,7 @@ class MaterialReader(
     private val attachments: AttachmentStore,
     private val textReader: ScreenshotTextReader,
     private val preferences: TallyPreferences,
+    private val entitlements: EntitlementRepository,
 ) {
     /**
      * 取图 + 本机 OCR。**失败必须变成一句人话**：这条链的尽头是「正在本机识别…」那张卡，
@@ -55,7 +58,8 @@ class MaterialReader(
             "本机 OCR ${images.size} 张 · ${(System.nanoTime() - ocrStartedAt) / 1_000_000}ms",
         )
         onStage?.invoke(IngestStage.REDACT, images.size, images.size)
-        val allowLlm = source.aiEnhanced(preferences.settings.first())
+        val allowLlm = entitlements.canUse(ProFeature.AUTO_BOOKING) &&
+            source.aiEnhanced(preferences.settings.first())
         val requests = texts.mapIndexed { index, text ->
             val redaction = IngestRedactor.redact(text)
             IngestRequest(
@@ -110,7 +114,8 @@ class MaterialReader(
             nowMillis = now,
             fallbackMillis = now,
             singleMaterial = true,
-            allowLlm = source.aiEnhanced(preferences.settings.first()),
+            allowLlm = entitlements.canUse(ProFeature.AUTO_BOOKING) &&
+                source.aiEnhanced(preferences.settings.first()),
             onStage = onStage,
         )
     }

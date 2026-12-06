@@ -20,6 +20,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,14 +32,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.guohangbk.tally.data.preferences.ThemeMode
 import io.github.guohangbk.tally.di.rememberAppGraph
+import io.github.guohangbk.tally.domain.license.FreeQuota
 import io.github.guohangbk.tally.domain.model.TallySkin
 import io.github.guohangbk.tally.domain.model.TallySkins
+import io.github.guohangbk.tally.ui.common.FreeQuotaDialog
 import io.github.guohangbk.tally.ui.common.tallyViewModel
 import io.github.guohangbk.tally.ui.design.TallySegmented
+import io.github.guohangbk.tally.ui.design.TallyTag
 import io.github.guohangbk.tally.ui.design.TallyToastEffects
 import io.github.guohangbk.tally.ui.design.TallyType
 import io.github.guohangbk.tally.ui.design.tallyColors
 import io.github.guohangbk.tally.ui.design.tallyColorsFor
+import io.github.guohangbk.tally.ui.design.TagTone
 import io.github.guohangbk.tally.ui.shell.TallyTopBar
 
 /**
@@ -49,7 +56,7 @@ import io.github.guohangbk.tally.ui.shell.TallyTopBar
  * 底部一条是这套的纸面。只给主操作色分不开纸墨和素白——两套同一支墨绿，差别在纸上。
  */
 @Composable
-fun ThemeScreen(onBack: () -> Unit) {
+fun ThemeScreen(onBack: () -> Unit, onOpenPro: () -> Unit = {}) {
     val graph = rememberAppGraph()
     val viewModel = tallyViewModel(key = "theme-settings") { SettingsViewModel(graph) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -57,6 +64,9 @@ fun ThemeScreen(onBack: () -> Unit) {
     val colors = tallyColors
     val followSystem = settings.themeMode == ThemeMode.SYSTEM
     val skins = TallySkins.ordered
+    val allSkinsAllowed = state.entitlement.canUse(io.github.guohangbk.tally.domain.license.ProFeature.ALL_SKINS)
+    val freeSkins = setOf(TallySkin.INK, TallySkin.WHITE, TallySkin.SAND)
+    var showQuotaDialog by remember { mutableStateOf(false) }
 
     TallyToastEffects(
         notice = state.notice,
@@ -77,7 +87,7 @@ fun ThemeScreen(onBack: () -> Unit) {
         ) {
             Spacer(Modifier.height(4.dp))
 
-            SettingsSection(title = "自动") {
+            SettingsSection(title = "深浅模式") {
                 SettingsSwitchRow(
                     checked = followSystem,
                     // 开＝交回系统；关＝锁在**当前正在显示**的那一档，
@@ -88,7 +98,7 @@ fun ThemeScreen(onBack: () -> Unit) {
                         )
                     },
                     label = "跟随系统夜间模式",
-                    description = "白天深色自动换档，色卡不受影响",
+                    description = "跟随系统深浅色，色卡不受影响",
                 )
                 if (!followSystem) {
                     SettingsDivider()
@@ -108,7 +118,14 @@ fun ThemeScreen(onBack: () -> Unit) {
                         skin = skin,
                         dark = colors.isDark,
                         selected = skin == settings.themeSkin,
-                        onClick = { viewModel.setThemeSkin(skin) },
+                        locked = !allSkinsAllowed && skin !in freeSkins,
+                        onClick = {
+                            if (!allSkinsAllowed && skin !in freeSkins) {
+                                showQuotaDialog = true
+                            } else {
+                                viewModel.setThemeSkin(skin)
+                            }
+                        },
                     )
                     if (index != skins.lastIndex) SettingsDivider()
                 }
@@ -116,6 +133,19 @@ fun ThemeScreen(onBack: () -> Unit) {
 
             Spacer(Modifier.height(18.dp))
         }
+    }
+
+    if (showQuotaDialog) {
+        FreeQuotaDialog(
+            feature = "皮肤",
+            limit = FreeQuota.SKINS,
+            unit = "套",
+            onDismiss = { showQuotaDialog = false },
+            onOpenPro = {
+                showQuotaDialog = false
+                onOpenPro()
+            },
+        )
     }
 }
 
@@ -130,6 +160,7 @@ private fun SkinRow(
     skin: TallySkin,
     dark: Boolean,
     selected: Boolean,
+    locked: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = tallyColors
@@ -175,6 +206,10 @@ private fun SkinRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        if (locked) {
+            Spacer(Modifier.width(8.dp))
+            TallyTag(text = "Pro", tone = TagTone.NEUTRAL)
         }
         Spacer(Modifier.width(10.dp))
         Box(

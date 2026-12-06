@@ -84,8 +84,10 @@ import androidx.compose.ui.unit.sp
 import io.github.guohangbk.tally.R
 import io.github.guohangbk.tally.data.ai.AssistantEntry
 import io.github.guohangbk.tally.ui.design.InlineIcon
+import io.github.guohangbk.tally.ui.design.TallyTag
 import io.github.guohangbk.tally.ui.design.TallyIconTileShape
 import io.github.guohangbk.tally.ui.design.TallyType
+import io.github.guohangbk.tally.ui.design.TagTone
 import io.github.guohangbk.tally.ui.design.rememberTallyHaptics
 import io.github.guohangbk.tally.ui.design.tallyColors
 import kotlinx.coroutines.delay
@@ -813,6 +815,7 @@ fun TallyDrawer(
     ledgerBillCount: Int,
     categoryBadge: String?,
     ledgerCount: Int,
+    pro: Boolean,
     /** 报销开关（设置 → 记账偏好）：关掉时抽屉里不留这个入口，和记账页那枚 chip 一起消失。 */
     showReimburse: Boolean,
     onDismiss: () -> Unit,
@@ -850,7 +853,15 @@ fun TallyDrawer(
                     )
                 }
                 Column {
-                    Text("Tally 塔莉", style = TallyType.listTitle, color = colors.ink)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text("Tally 塔莉", style = TallyType.listTitle, color = colors.ink)
+                        if (pro) {
+                            TallyTag(text = "PRO", tone = TagTone.GOLD)
+                        }
+                    }
                     Text("小莉帮你管好每一笔收支", fontSize = 11.5.sp, lineHeight = 14.4.sp, color = colors.ink3)
                 }
             }
