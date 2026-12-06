@@ -22,10 +22,11 @@ import io.github.guohangbk.tally.data.backup.WebDavRepository
 import io.github.guohangbk.tally.data.db.DevSchemaHeal
 import io.github.guohangbk.tally.data.db.TallyDatabase
 import io.github.guohangbk.tally.data.notify.NotificationLink
-import io.github.guohangbk.tally.data.notify.NotificationIngestCoordinator
+import io.github.guohangbk.tally.data.notify.NotificationCapture
 import io.github.guohangbk.tally.data.notify.PendingBadgeOverlay
 import io.github.guohangbk.tally.data.notify.ReminderCoordinator
 import io.github.guohangbk.tally.data.notify.TallyNotifier
+import io.github.guohangbk.tally.data.notify.createNotificationCapture
 import io.github.guohangbk.tally.data.preferences.TallyPreferences
 import io.github.guohangbk.tally.data.importexport.ExportService
 import io.github.guohangbk.tally.data.ingest.IngestDraftService
@@ -33,6 +34,7 @@ import io.github.guohangbk.tally.data.ingest.IdempotencyLedger
 import io.github.guohangbk.tally.data.ingest.MaterialReader
 import io.github.guohangbk.tally.data.ingest.PendingIngestStore
 import io.github.guohangbk.tally.data.ingest.createBillIngestor
+import io.github.guohangbk.tally.data.license.EntitlementRepository
 import io.github.guohangbk.tally.data.ocr.MlKitTextReader
 import io.github.guohangbk.tally.data.ocr.ScreenshotTextReader
 import io.github.guohangbk.tally.data.importexport.ImportService
@@ -93,11 +95,16 @@ class AppGraph(
         isKnownIconKey = IconLibrary::isKnown,
     )
 
+    val entitlements: EntitlementRepository = EntitlementRepository(
+        dao = database.appSettingDao(),
+    )
+
     val ledgerRepository: LedgerRepository = LedgerRepository(
         ledgerDao = database.ledgerDao(),
         billDao = database.billDao(),
         categories = categoryRepository,
         preferences = preferences,
+        entitlements = entitlements,
     )
 
     val billRepository: BillRepository = BillRepository(
@@ -150,6 +157,7 @@ class AppGraph(
         ledgerDao = database.ledgerDao(),
         categoryDao = database.categoryDao(),
         preferences = preferences,
+        entitlements = entitlements,
     )
 
     val installmentRepository: InstallmentRepository = InstallmentRepository(
@@ -159,6 +167,7 @@ class AppGraph(
         // 明细弹层要说清「这一期到底入没入账」，得回 bill 表看真实账单，不能只信生成水位
         billDao = database.billDao(),
         preferences = preferences,
+        entitlements = entitlements,
     )
 
     val reimbursementRepository: ReimbursementRepository = ReimbursementRepository(database.reimbursementDao())
@@ -302,6 +311,7 @@ class AppGraph(
         attachments = attachmentStore,
         textReader = screenshotTextReader,
         preferences = preferences,
+        entitlements = entitlements,
     )
 
     /**
@@ -336,13 +346,14 @@ class AppGraph(
     val idempotencyLedger: IdempotencyLedger = IdempotencyLedger(context.applicationContext.filesDir)
 
     /** 通知抓取的收口：解析 → 幂等 → 识别管线 → 追加待确认。 */
-    val notificationCapture: NotificationIngestCoordinator = NotificationIngestCoordinator(
+    val notificationCapture: NotificationCapture = createNotificationCapture(
         ingestor = billIngestor,
         drafts = ingestDrafts,
         pending = pendingIngestStore,
         ledger = idempotencyLedger,
         bills = billRepository,
         preferences = preferences,
+        entitlements = entitlements,
         onPendingAdded = { total -> PendingBadgeOverlay.show(context, total) },
     )
 

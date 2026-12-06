@@ -80,4 +80,11 @@ sealed class TallyError(override val message: String) : Exception(message) {
     object KeywordExists : TallyError("这个关键词已经存在")
 
     object SpeechNotAvailable : TallyError("本机没有语音识别引擎，已切换为文字输入")
+
+    /** Pro 门禁：文案只说去哪儿，不把购买做成阻断弹窗。 */
+    object ProRequired : TallyError("这项功能需要塔莉 Pro，设置 → 塔莉 Pro 可离线激活")
+
+    /** 免费额度只挡新增；已有超额数据继续保留、继续可用。 */
+    class FreeQuotaExceeded(feature: String, limit: Int) :
+        TallyError("免费版最多 $limit 个$feature，塔莉 Pro 可以无限使用")
 }

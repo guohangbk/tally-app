@@ -72,7 +72,10 @@ import java.time.ZoneId
  * 导出的包会写进本机存储目录，路径直接印在屏上；恢复先校验，失败不动现有数据。
  */
 @Composable
-fun BackupScreen(onBack: () -> Unit, onRestored: () -> Unit = {}) {
+fun BackupScreen(
+    onBack: () -> Unit,
+    onRestored: () -> Unit = {},
+) {
     val graph = rememberAppGraph()
     val context = LocalContext.current
     val viewModel = tallyViewModel { BackupViewModel(graph, context.applicationContext) }
@@ -625,7 +628,6 @@ private fun WebDavConfigDialog(
                     password = true,
                 )
                 TallyDialogField(value = directory, onValueChange = { directory = it }, label = "远端目录")
-                Text("密码保存在 Android Keystore，不写数据库、不进日志。", style = TallyType.helper, color = colors.ink3)
             }
         },
     )

@@ -143,7 +143,7 @@ class ReminderCoordinator(
                 channel = TallyChannel.AUTOMATION,
                 title = if (one == null) "$periods 笔自动账单已记入" else "${one.name}已记入",
                 text = text,
-                publicText = lockText(settings, text, "已自动记入 $periods 笔"),
+                publicText = "已自动记入 $periods 笔",
                 tag = "${TAG_GENERATED}_${source.name.lowercase()}_$today",
                 link = one?.billId?.let { NotificationLink.BillDetail(it) } ?: listLink(source),
             ),
@@ -162,7 +162,7 @@ class ReminderCoordinator(
                 channel = TallyChannel.AUTOMATION,
                 title = "$periods 笔到期，等你确认",
                 text = text,
-                publicText = lockText(settings, text, "$periods 笔到期待确认"),
+                publicText = "$periods 笔到期待确认",
                 tag = "${TAG_PENDING}_$today",
                 link = linkOf(entries),
             ),
@@ -181,7 +181,7 @@ class ReminderCoordinator(
                 channel = TallyChannel.FAILURE,
                 title = if (entries.size == 1) "自动记账没能执行" else "${entries.size} 条任务没能执行",
                 text = text,
-                publicText = lockText(settings, text, "自动记账没能执行"),
+                publicText = "自动记账没能执行",
                 tag = TAG_FAILURE,
                 link = linkOf(entries),
             ),
@@ -214,7 +214,7 @@ class ReminderCoordinator(
                     channel = TallyChannel.AUTOMATION,
                     title = "${plan.name}第 ${next.index} 期${dueWord}到期",
                     text = text,
-                    publicText = lockText(settings, text, "${plan.name}有一期即将到期"),
+                    publicText = "${plan.name}有一期即将到期",
                     tag = "${TAG_DUE}_${plan.id}",
                     link = NotificationLink.Installments,
                 ),
@@ -353,10 +353,6 @@ class ReminderCoordinator(
         val date = dateOf(millis)
         return "${date.monthValue} 月 ${date.dayOfMonth} 日"
     }
-
-    /** 锁屏那份要么带金额、要么一句没信息量的话，由「锁屏显示金额」这一个开关决定。 */
-    private fun lockText(settings: TallySettings, withAmount: String, withoutAmount: String) =
-        if (settings.showAmountOnLockscreen) withAmount else withoutAmount
 
     /** 一条待发通知，外加它代表哪些任务——发出去才写游标。 */
     private data class Reminder(

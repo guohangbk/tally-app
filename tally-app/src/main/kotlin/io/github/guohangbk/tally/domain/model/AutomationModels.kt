@@ -88,6 +88,10 @@ data class RecurringRuleView(
 
     val status: RecurringStatus
         get() = runCatching { RecurringStatus.valueOf(rule.status) }.getOrDefault(RecurringStatus.ACTIVE)
+
+    /** 暂停仍占免费名额，防止“暂停再新建”绕过上限；完成后释放。 */
+    val occupiesQuota: Boolean
+        get() = status != RecurringStatus.FINISHED
 }
 
 /**
@@ -251,6 +255,10 @@ data class InstallmentPlanView(
 ) {
     val status: InstallmentStatus
         get() = runCatching { InstallmentStatus.valueOf(plan.status) }.getOrDefault(InstallmentStatus.ACTIVE)
+
+    /** 只有进行中的分期占免费名额，正常结清与提前结清都释放。 */
+    val occupiesQuota: Boolean
+        get() = status == InstallmentStatus.ACTIVE
 
     val method: RepaymentMethod
         get() = runCatching { RepaymentMethod.valueOf(plan.repaymentMethod) }

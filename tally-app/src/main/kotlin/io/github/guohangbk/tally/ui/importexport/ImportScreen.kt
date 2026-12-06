@@ -6,7 +6,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +45,8 @@ import io.github.guohangbk.tally.domain.model.DuplicateRow
 import io.github.guohangbk.tally.domain.model.ImportBatchStatus
 import io.github.guohangbk.tally.domain.model.ImportPreview
 import io.github.guohangbk.tally.domain.model.ImportSourceType
+import io.github.guohangbk.tally.ui.common.LedgerPickerChoice
+import io.github.guohangbk.tally.ui.common.LedgerPickerDialog
 import io.github.guohangbk.tally.ui.common.formatDate
 import io.github.guohangbk.tally.ui.common.tallyViewModel
 import io.github.guohangbk.tally.ui.design.ButtonVariant
@@ -53,6 +54,8 @@ import io.github.guohangbk.tally.ui.design.InlineIcon
 import io.github.guohangbk.tally.ui.design.TallyButton
 import io.github.guohangbk.tally.ui.design.TallyCard
 import io.github.guohangbk.tally.ui.design.TallyConfirmDialog
+import io.github.guohangbk.tally.ui.design.TallyListRow
+import io.github.guohangbk.tally.ui.design.TallyRowChevron
 import io.github.guohangbk.tally.ui.design.TallySegmented
 import io.github.guohangbk.tally.ui.design.TallyTag
 import io.github.guohangbk.tally.ui.design.TallyToast
@@ -79,6 +82,7 @@ fun ImportScreen(onBack: () -> Unit, onGoHome: () -> Unit = onBack) {
     var askTemplate by remember { mutableStateOf(false) }
     var askDuplicates by remember { mutableStateOf(false) }
     var showTemplateSaved by remember { mutableStateOf(false) }
+    var showLedgerPicker by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             advanced = false
@@ -120,6 +124,7 @@ fun ImportScreen(onBack: () -> Unit, onGoHome: () -> Unit = onBack) {
                 1 -> PreviewSection(
                     state = state,
                     viewModel = viewModel,
+                    onOpenLedgerPicker = { showLedgerPicker = true },
                     onToggleDedupe = { enabled ->
                         if (enabled || (state.preview?.duplicateRows ?: 0) == 0) viewModel.setDedupe(enabled)
                         else askDuplicates = true
@@ -146,7 +151,7 @@ fun ImportScreen(onBack: () -> Unit, onGoHome: () -> Unit = onBack) {
     if (askTemplate) {
         TallyConfirmDialog(
             title = "先把模板存到手机？",
-            message = "12 列 CSV 模板会写进「下载/Tally」。已经导好文件了就直接选。",
+            message = "13 列 CSV 模板会写进「下载/Tally」。已经导好文件了就直接选。",
             confirmLabel = "下载模板",
             dismissLabel = "否，直接导入",
             onConfirm = {
@@ -185,6 +190,22 @@ fun ImportScreen(onBack: () -> Unit, onGoHome: () -> Unit = onBack) {
                 viewModel.setDedupe(false)
             },
             onDismiss = { askDuplicates = false },
+        )
+    }
+
+    if (showLedgerPicker) {
+        LedgerPickerDialog(
+            title = "导入到哪本账",
+            subtitle = "账单会写进这本账",
+            choices = state.ledgers.map { item ->
+                LedgerPickerChoice(id = item.ledger.id, label = item.ledger.name)
+            },
+            selectedId = state.targetLedgerId,
+            onPick = { id ->
+                id?.let(viewModel::selectTargetLedger)
+                showLedgerPicker = false
+            },
+            onDismiss = { showLedgerPicker = false },
         )
     }
 }
@@ -251,7 +272,7 @@ private fun SourceStep(state: ImportUiState, onPick: (ImportSourceType) -> Unit)
     Column {
         SourceCard(
             title = "按模板导入",
-            subtitle = "CSV · 12 列标准表头 · 含 ID 可回读",
+            subtitle = "CSV · 13 列标准表头 · 含 ID 可回读",
             selected = state.sourceType == ImportSourceType.TEMPLATE,
             onClick = { onPick(ImportSourceType.TEMPLATE) },
         )
@@ -337,7 +358,12 @@ private fun SourceCard(title: String, subtitle: String, selected: Boolean, badge
 }
 
 @Composable
-private fun PreviewSection(state: ImportUiState, viewModel: ImportViewModel, onToggleDedupe: (Boolean) -> Unit) {
+private fun PreviewSection(
+    state: ImportUiState,
+    viewModel: ImportViewModel,
+    onOpenLedgerPicker: () -> Unit,
+    onToggleDedupe: (Boolean) -> Unit,
+) {
     val colors = tallyColors
     val preview = state.preview ?: return
     Column {
@@ -358,15 +384,17 @@ private fun PreviewSection(state: ImportUiState, viewModel: ImportViewModel, onT
         }
         Spacer(Modifier.height(10.dp))
         Text("导入到", style = TallyType.helper, color = colors.ink3)
-        Spacer(Modifier.height(5.dp))
-        // 账本数量没有上限，横向滚动全部列出，不要只给四个然后让人以为只有四个。
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            state.ledgers.forEach { item ->
-                ChoicePill(item.ledger.name, state.targetLedgerId == item.ledger.id) { viewModel.selectTargetLedger(item.ledger.id) }
-            }
+        Spacer(Modifier.height(6.dp))
+        TallyCard(corner = 15, contentPadding = 12.dp) {
+            TallyListRow(
+                title = state.ledgers.firstOrNull { it.ledger.id == state.targetLedgerId }?.ledger?.name
+                    ?: "选择账本",
+                subtitle = "账单会写进这本账",
+                iconKey = "ledger",
+                iconSize = 30,
+                onClick = onOpenLedgerPicker,
+                trailing = { TallyRowChevron() },
+            )
         }
         Spacer(Modifier.height(10.dp))
         TallyCard(corner = 15, contentPadding = 8.dp) {
@@ -488,24 +516,6 @@ private fun RowScope.StatCell(value: String, label: String, color: androidx.comp
     Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = TallyType.moneyList, color = color ?: colors.ink)
         Text(label, style = TallyType.helper, color = colors.ink3, fontSize = 10.sp, lineHeight = 12.5.sp)
-    }
-}
-
-@Composable
-private fun ChoicePill(label: String, selected: Boolean, onClick: () -> Unit) {
-    val colors = tallyColors
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(9.dp))
-            .background(if (selected) colors.brandSurface else colors.card)
-            .border(1.dp, if (selected) colors.brand.copy(alpha = 0.42f) else colors.line, RoundedCornerShape(9.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-    ) {
-        if (selected) InlineIcon(iconKey = "check", contentDescription = null, size = 12.dp, tint = colors.brand)
-        Text(label, style = TallyType.helper, color = if (selected) colors.brand else colors.ink2, maxLines = 1)
     }
 }
 

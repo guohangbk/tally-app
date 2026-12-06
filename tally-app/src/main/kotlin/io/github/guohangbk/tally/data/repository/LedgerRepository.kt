@@ -6,9 +6,12 @@ import io.github.guohangbk.tally.data.db.entity.LedgerEntity
 import io.github.guohangbk.tally.data.db.query.LedgerSpan
 import io.github.guohangbk.tally.data.db.query.LedgerStat
 import io.github.guohangbk.tally.data.preferences.TallyPreferences
+import io.github.guohangbk.tally.data.license.EntitlementRepository
 import io.github.guohangbk.tally.domain.model.BillListItem
 import io.github.guohangbk.tally.domain.model.DefaultCategoryTree
 import io.github.guohangbk.tally.domain.model.TallyError
+import io.github.guohangbk.tally.domain.license.FreeQuota
+import io.github.guohangbk.tally.domain.license.ProFeature
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -45,6 +48,7 @@ class LedgerRepository(
     private val billDao: BillDao,
     private val categories: CategoryRepository,
     private val preferences: TallyPreferences,
+    private val entitlements: EntitlementRepository,
     private val now: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
@@ -112,9 +116,13 @@ class LedgerRepository(
     suspend fun create(name: String, iconKey: String = "ledger", asDefault: Boolean? = null): LedgerEntity {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) throw TallyError.EmptyName
+        val activeCount = ledgerDao.countActiveNotArchived()
+        if (activeCount >= FreeQuota.LEDGERS && !entitlements.canUse(ProFeature.UNLIMITED_LEDGERS)) {
+            throw TallyError.FreeQuotaExceeded("账本", FreeQuota.LEDGERS)
+        }
         val deviceId = preferences.deviceId()
         val timestamp = now()
-        val isFirst = ledgerDao.countActive() == 0
+        val isFirst = activeCount == 0
         val ledger = LedgerEntity(
             id = newId(),
             name = trimmed,

@@ -4,7 +4,10 @@ import io.github.guohangbk.tally.data.db.dao.CategoryDao
 import io.github.guohangbk.tally.data.db.dao.LedgerDao
 import io.github.guohangbk.tally.data.db.dao.RecurringRuleDao
 import io.github.guohangbk.tally.data.db.entity.RecurringRuleEntity
+import io.github.guohangbk.tally.data.license.EntitlementRepository
 import io.github.guohangbk.tally.data.preferences.TallyPreferences
+import io.github.guohangbk.tally.domain.license.FreeQuota
+import io.github.guohangbk.tally.domain.license.ProFeature
 import io.github.guohangbk.tally.domain.model.BillType
 import io.github.guohangbk.tally.domain.model.CatchUpPlan
 import io.github.guohangbk.tally.domain.model.DueOccurrence
@@ -32,6 +35,7 @@ class RecurringRepository(
     private val ledgerDao: LedgerDao,
     private val categoryDao: CategoryDao,
     private val preferences: TallyPreferences,
+    private val entitlements: EntitlementRepository,
     private val now: () -> Long = System::currentTimeMillis,
     private val newId: () -> String = { UUID.randomUUID().toString() },
     private val zoneId: () -> ZoneId = ZoneId::systemDefault,
@@ -65,6 +69,11 @@ class RecurringRepository(
     suspend fun find(id: String): RecurringRuleEntity? = ruleDao.findById(id)
 
     suspend fun create(draft: RecurringDraft): RecurringRuleEntity {
+        if (ruleDao.countOccupyingQuota() >= FreeQuota.RECURRING &&
+            !entitlements.canUse(ProFeature.UNLIMITED_RECURRING)
+        ) {
+            throw TallyError.FreeQuotaExceeded("周期任务", FreeQuota.RECURRING)
+        }
         requireTargets(
             ledgerDao = ledgerDao,
             categoryDao = categoryDao,

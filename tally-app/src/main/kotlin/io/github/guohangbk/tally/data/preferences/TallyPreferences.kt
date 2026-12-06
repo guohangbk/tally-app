@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -77,7 +78,6 @@ class TallyPreferences(private val dataStore: DataStore<Preferences>) {
         val NOTIFY_INSTALLMENT = booleanPreferencesKey("notify_installment")
         val NOTIFY_FAILURE = booleanPreferencesKey("notify_failure")
         val DAILY_REMINDER_HOUR = intPreferencesKey("daily_reminder_hour")
-        val SHOW_AMOUNT_ON_LOCKSCREEN = booleanPreferencesKey("show_amount_on_lockscreen")
         val POSTER_MASKED = booleanPreferencesKey("poster_masked")
         /** 未记账提醒的发信日（ISO 本地日期）。游标存本机，换机与恢复备份都不该把「今天已经提醒过」带过去。 */
         val LAST_UNLOGGED_REMINDER_AT = stringPreferencesKey("last_unlogged_reminder_at")
@@ -135,7 +135,6 @@ class TallyPreferences(private val dataStore: DataStore<Preferences>) {
             notifyInstallment = prefs[Keys.NOTIFY_INSTALLMENT] ?: true,
             notifyFailure = prefs[Keys.NOTIFY_FAILURE] ?: true,
             dailyReminderHour = prefs[Keys.DAILY_REMINDER_HOUR] ?: TallySettings.DEFAULT_REMINDER_HOUR,
-            showAmountOnLockscreen = prefs[Keys.SHOW_AMOUNT_ON_LOCKSCREEN] ?: false,
         )
     }
 
@@ -259,8 +258,6 @@ class TallyPreferences(private val dataStore: DataStore<Preferences>) {
     suspend fun setDailyReminderHour(hour: Int) {
         dataStore.edit { it[Keys.DAILY_REMINDER_HOUR] = hour.coerceIn(0, 23) }
     }
-
-    suspend fun setShowAmountOnLockscreen(show: Boolean) = put(Keys.SHOW_AMOUNT_ON_LOCKSCREEN, show)
 
     /** 未记账提醒的每日游标：同一天只发一条，错过时刻由回前台补发。 */
     suspend fun lastUnloggedReminderDate(): String? =
@@ -393,8 +390,6 @@ data class TallySettings(
     val notifyFailure: Boolean = true,
     /** 每日未记账提醒的时刻（本地整点），错过则回前台补发。 */
     val dailyReminderHour: Int = DEFAULT_REMINDER_HOUR,
-    /** 锁屏与预览态要不要露出金额；默认关，关着就只显示「今天还没记账」这类句子。 */
-    val showAmountOnLockscreen: Boolean = false,
 ) {
     /**
      * 账单图片的唯一读取口：**主开关开且子项开**才真的存来源图。

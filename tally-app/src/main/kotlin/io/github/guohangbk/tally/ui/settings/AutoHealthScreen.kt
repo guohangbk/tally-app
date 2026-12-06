@@ -135,7 +135,7 @@ class AutoHealthViewModel(private val graph: AppGraph) : ViewModel() {
             ),
             overlay = HealthItem(
                 label = "悬浮窗",
-                description = "角标不出现时，点这一行去系统里开一次",
+                description = "在屏幕上显示待确认数量角标",
                 status = "读取中",
                 jump = Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
             ),
@@ -181,7 +181,7 @@ class AutoHealthViewModel(private val graph: AppGraph) : ViewModel() {
 
     private fun overlay(context: Context) = HealthItem(
         label = "悬浮窗",
-        description = "角标不出现时，点这一行去系统里开一次",
+        description = "在屏幕上显示待确认数量角标",
         status = if (Settings.canDrawOverlays(context)) "已授权" else "未授权",
         jump = Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
         data = "package:${context.packageName}",

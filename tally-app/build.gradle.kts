@@ -84,8 +84,8 @@ android {
         // 0.2.0 → 200。已发布的 0.1.0 是 versionCode 1、0.1.1 是 101、
         // 0.1.2 是 102、0.1.3 是 103、0.1.4 是 104、0.1.5 是 105、0.1.6 是 106、0.1.7 是 107、
         // 0.1.8 是 108、0.1.9 是 109（0.1.0 当年没走公式，属历史事实，不再改）。
-        versionCode = tallyVersionCode(major = 0, minor = 2, patch = 2)
-        versionName = "0.2.2"
+        versionCode = tallyVersionCode(major = 0, minor = 3, patch = 0)
+        versionName = "0.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -95,6 +95,26 @@ android {
         // 库瘦身：ML Kit 等依赖默认带多套 ABI 的 .so，真机只保留 arm64-v8a
         ndk {
             abiFilters += listOf("arm64-v8a")
+        }
+    }
+
+    /**
+     * 同一套代码，两条发布线：
+     * - `free`：公仓源码与 GitHub Release 用的免费版；
+     * - `pro`：只在私仓存在，站点与付费包用。
+     *
+     * 公仓同步时不会带 `src/pro/`，所以公开仓库里根本不会声明 `pro` 变体，
+     * `:tally-app:build` 仍然只构建免费版；私仓则两个变体都构建。
+     */
+    flavorDimensions += "edition"
+    productFlavors {
+        create("free") {
+            dimension = "edition"
+        }
+        if (file("src/pro").exists()) {
+            create("pro") {
+                dimension = "edition"
+            }
         }
     }
 

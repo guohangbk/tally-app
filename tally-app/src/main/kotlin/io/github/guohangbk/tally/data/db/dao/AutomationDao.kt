@@ -20,6 +20,10 @@ interface RecurringRuleDao {
     @Query("SELECT * FROM recurring_rule WHERE deleted_at IS NULL AND status = 'ACTIVE' ORDER BY next_due_at ASC")
     suspend fun findActive(): List<RecurringRuleEntity>
 
+    /** 免费额度只算仍在占位的计划：进行中与暂停占位，完成后释放。 */
+    @Query("SELECT COUNT(*) FROM recurring_rule WHERE deleted_at IS NULL AND status != 'FINISHED'")
+    suspend fun countOccupyingQuota(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(rule: RecurringRuleEntity)
 
@@ -57,6 +61,10 @@ interface InstallmentPlanDao {
 
     @Query("SELECT * FROM installment_plan WHERE deleted_at IS NULL AND status = 'ACTIVE' ORDER BY first_occurred_at ASC")
     suspend fun findActive(): List<InstallmentPlanEntity>
+
+    /** 与周期任务同口径：软删后释放名额，只有进行中的计划占位。 */
+    @Query("SELECT COUNT(*) FROM installment_plan WHERE deleted_at IS NULL AND status = 'ACTIVE'")
+    suspend fun countOccupyingQuota(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(plan: InstallmentPlanEntity)

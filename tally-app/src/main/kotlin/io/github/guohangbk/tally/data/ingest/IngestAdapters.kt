@@ -1,10 +1,8 @@
 package io.github.guohangbk.tally.data.ingest
 
 import io.github.guohangbk.tally.data.ai.AiBillDraftService
-import io.github.guohangbk.tally.data.ai.BillDraftOutcome
 import io.github.guohangbk.tally.data.debug.DebugLog
 import io.github.guohangbk.tally.data.repository.BillRepository
-import io.github.guohangbk.tally.domain.ai.AiTurn
 import io.github.guohangbk.tally.domain.ingest.BillIngestor
 import io.github.guohangbk.tally.domain.ingest.DefaultBillIngestor
 import io.github.guohangbk.tally.domain.ingest.DuplicateLookup
@@ -13,12 +11,10 @@ import io.github.guohangbk.tally.domain.ingest.IngestKeys
 import io.github.guohangbk.tally.domain.ingest.IngestRequest
 import io.github.guohangbk.tally.domain.ingest.IngestResult
 import io.github.guohangbk.tally.domain.ingest.IngestSource
-import io.github.guohangbk.tally.domain.ingest.LlmExtractor
 import io.github.guohangbk.tally.domain.ingest.RuleBill
 import io.github.guohangbk.tally.domain.ingest.RuleExtractor
 import io.github.guohangbk.tally.domain.ingest.findOrderNo
 import io.github.guohangbk.tally.domain.ingest.originMap
-import io.github.guohangbk.tally.domain.model.DraftField
 import io.github.guohangbk.tally.domain.parser.QuickNoteCatalog
 import io.github.guohangbk.tally.domain.parser.QuickNoteParser
 import io.github.guohangbk.tally.domain.parser.ScreenshotRules
@@ -120,84 +116,6 @@ class DefaultRuleExtractor(
     }
 }
 
-/** AI 补缺：只拿脱敏后的文本，素材通道的原图永远不出设备。 */
-class DefaultLlmExtractor(
-    private val service: AiBillDraftService,
-    private val catalog: suspend () -> QuickNoteCatalog,
-) : LlmExtractor {
-    override suspend fun extract(
-        request: IngestRequest,
-        outboundText: String,
-        rawText: String,
-        missing: List<String>,
-    ): List<ExtractedBill> {
-        if (outboundText.isBlank() && request.images.isEmpty()) return emptyList()
-        val note = "这是本机规则没拆清楚的素材。只根据脱敏文本整理成待确认草稿，不要自动记账；" +
-            "同一张图有多笔订单时逐笔列出并用 item_index 标顺序。\n"
-        val outcome = service.extractFields(
-            message = note + outboundText,
-            catalog = catalog(),
-            fallbackMillis = request.fallbackMillis,
-            localRawText = rawText,
-            batch = request.materialIndex == -1,
-        )
-        if (outcome !is BillDraftOutcome.Draft) return emptyList()
-        return rowsOf(outcome)
-    }
-
-    override suspend fun extractChat(
-        request: IngestRequest,
-        message: String,
-        rawText: String,
-        history: List<AiTurn>,
-    ): List<ExtractedBill> {
-        val outcome = service.extract(
-            message = if (request.images.isEmpty() || request.redactedOcrText.isBlank()) {
-                message
-            } else {
-                "$message\n${request.redactedOcrText}"
-            },
-            images = request.images,
-            catalog = catalog(),
-            history = history,
-            fallbackMillis = request.fallbackMillis,
-            localRawText = rawText,
-        )
-        if (outcome !is BillDraftOutcome.Draft) return emptyList()
-        return rowsOf(outcome)
-    }
-
-    private fun rowsOf(outcome: BillDraftOutcome.Draft): List<ExtractedBill> =
-        outcome.bills.map { extracted ->
-            val fields = extracted.fields
-            ExtractedBill(
-                amountMinor = fields.amountMinor,
-                type = fields.type,
-                occurredAt = fields.occurredAt,
-                timePrecision = fields.timePrecision,
-                categoryL1Id = fields.categoryL1Id,
-                categoryL2Id = fields.categoryL2Id,
-                note = fields.note,
-                merchant = fields.merchant,
-                orderNo = fields.orderNo,
-                materialIndex = fields.materialIndex,
-                itemIndex = fields.itemIndex,
-                origins = originMap(
-                    IngestKeys.AMOUNT to fields.amountMinor,
-                    IngestKeys.TYPE to fields.type,
-                    IngestKeys.DATE to fields.occurredAt.takeIf {
-                        DraftField.DATE.name !in extracted.needsConfirmation.map { confirmation -> confirmation.name }
-                    },
-                    IngestKeys.CATEGORY to fields.categoryL1Id,
-                    IngestKeys.NOTE to fields.note,
-                    IngestKeys.MERCHANT to fields.merchant,
-                    IngestKeys.ORDER to fields.orderNo,
-                ),
-                needsConfirmation = extracted.needsConfirmation.map { it.name }.toSet(),
-            )
-        }
-}
-
 class RoomDuplicateLookup(private val bills: BillRepository) : DuplicateLookup {
     override suspend fun isDuplicate(orderNo: String?, imageSha: String?, itemIndex: Int?): Boolean {
         if (!orderNo.isNullOrBlank() && bills.findByExternalId(orderNo) != null) return true
@@ -245,7 +163,7 @@ fun createBillIngestor(
     return IngestCoordinator(
         ingestor = DefaultBillIngestor(
             rules = rules,
-            llm = DefaultLlmExtractor(service, catalog),
+            llm = createLlmExtractor(service, catalog),
             duplicates = RoomDuplicateLookup(bills),
         ),
         rules = rules,

@@ -86,6 +86,7 @@ import io.github.guohangbk.tally.ui.settings.BillKeypadSettingsScreen
 import io.github.guohangbk.tally.ui.settings.GuideScreen
 import io.github.guohangbk.tally.ui.settings.LicenseScreen
 import io.github.guohangbk.tally.ui.settings.NotificationSettingsScreen
+import io.github.guohangbk.tally.ui.settings.ProScreen
 import io.github.guohangbk.tally.ui.settings.SettingsScreen
 import io.github.guohangbk.tally.ui.settings.ThemeScreen
 import io.github.guohangbk.tally.ui.stats.TallyStatsScreen
@@ -102,6 +103,8 @@ object Routes {
     /** 许可与依赖（设置 → 关于）：BUSL-1.1 源码可用许可 + 第三方依赖清单。 */
     const val LICENSE = "settings/license"
     const val SETTINGS = "settings"
+    /** 塔莉 Pro：权益说明、购买入口与离线激活。 */
+    const val PRO = "settings/pro"
     /** 设置 → 主题：跟随系统夜间模式 + 10 套皮肤色卡。 */
     const val THEME = "settings/theme"
     /** 提醒与通知独立一页（T-01）：四类开关与时刻都在这，设置主页只留一个入口。 */
@@ -141,7 +144,7 @@ object Routes {
     const val ASSISTANT_CHAT = "assistant/chat?prompt={prompt}"
     /** 服务商配置独立成一页：从 app 设置里的「服务商配置」进，不再是对话页右上角压出来的弹层。 */
     const val ASSISTANT_CONFIG = "assistant/config"
-    /** 自动记账：三条机器记账入口的 AI 提取与账单图片，挂在「小莉（AI）」下面。 */
+/** 自动记账：三条机器记账入口的 AI 提取与账单图片，挂在「小莉与自动记账」下面。 */
     const val ASSISTANT_AUTO = "assistant/auto"
     /** 权限与检查（A2）：通知使用权、悬浮窗、电池优化、自启动。 */
     const val AUTO_HEALTH = "assistant/auto/health"
@@ -525,6 +528,7 @@ private fun TallyAppShell(
                             onSettleLedger = { ledgerId ->
                                 navController.navigate(Routes.ledgerOverview(ledgerId, settle = true))
                             },
+                            onOpenPro = { navController.navigate(Routes.PRO) },
                         )
                     }
                     composable(Routes.LEDGER_OVERVIEW) { entry ->
@@ -601,13 +605,20 @@ private fun TallyAppShell(
                             onOpenTheme = { navController.navigate(Routes.THEME) },
                             onOpenGuide = { navController.navigate(Routes.GUIDE) },
                             onOpenLicense = { navController.navigate(Routes.LICENSE) },
+                            onOpenPro = { navController.navigate(Routes.PRO) },
                         )
                     }
                     composable(Routes.NOTIFICATIONS) {
                         NotificationSettingsScreen(onBack = { navController.popBackStack() })
                     }
                     composable(Routes.THEME) {
-                        ThemeScreen(onBack = { navController.popBackStack() })
+                        ThemeScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenPro = { navController.navigate(Routes.PRO) },
+                        )
+                    }
+                    composable(Routes.PRO) {
+                        ProScreen(onBack = { navController.popBackStack() })
                     }
                     composable(Routes.BILL_KEYPAD) {
                         BillKeypadSettingsScreen(
@@ -717,6 +728,7 @@ private fun TallyAppShell(
                             onBack = { navController.popBackStack() },
                             onCreate = { navController.navigate(Routes.RECURRING_NEW) },
                             onEdit = { id -> navController.navigate(Routes.recurringEdit(id)) },
+                            onOpenPro = { navController.navigate(Routes.PRO) },
                         )
                     }
                     composable(Routes.RECURRING_NEW) { RecurringFormScreen(onBack = { navController.popBackStack() }) }
@@ -731,6 +743,7 @@ private fun TallyAppShell(
                             onBack = { navController.popBackStack() },
                             onCreate = { navController.navigate(Routes.INSTALLMENT_NEW) },
                             onEdit = { id -> navController.navigate(Routes.installmentEdit(id)) },
+                            onOpenPro = { navController.navigate(Routes.PRO) },
                         )
                     }
                     composable(Routes.INSTALLMENT_NEW) { InstallmentFormScreen(onBack = { navController.popBackStack() }) }
@@ -779,6 +792,7 @@ private fun TallyAppShell(
                     composable(Routes.ASSISTANT_AUTO) {
                         io.github.guohangbk.tally.ui.settings.AutoBookingSettingsScreen(
                             onBack = { navController.popBackStack() },
+                            onOpenPro = { navController.navigate(Routes.PRO) },
                             onOpenProviderConfig = { navController.navigate(Routes.ASSISTANT_CONFIG) },
                             onOpenHealth = { navController.navigate(Routes.AUTO_HEALTH) },
                         )

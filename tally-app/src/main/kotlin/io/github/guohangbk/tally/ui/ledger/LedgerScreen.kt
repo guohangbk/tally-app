@@ -19,6 +19,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +34,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.guohangbk.tally.data.repository.LedgerListItem
+import io.github.guohangbk.tally.di.rememberAppGraph
+import io.github.guohangbk.tally.domain.license.EntitlementState
+import io.github.guohangbk.tally.domain.license.FreeQuota
+import io.github.guohangbk.tally.domain.license.ProFeature
+import io.github.guohangbk.tally.ui.common.FreeQuotaDialog
 import io.github.guohangbk.tally.ui.design.CardActionTone
 import io.github.guohangbk.tally.ui.design.IconTone
 import io.github.guohangbk.tally.ui.design.IconTile
@@ -59,9 +67,15 @@ fun LedgerScreen(
     onBack: () -> Unit,
     onOpenOverview: (String) -> Unit,
     onSettleLedger: (String) -> Unit,
+    onOpenPro: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val graph = rememberAppGraph()
+    val entitlement by graph.entitlements.state.collectAsStateWithLifecycle(initialValue = EntitlementState())
     val colors = tallyColors
+    val canCreateLedger = state.active.size < FreeQuota.LEDGERS ||
+        entitlement.canUse(ProFeature.UNLIMITED_LEDGERS)
+    var showQuotaDialog by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().background(colors.paper)) {
         TallyTopBar(
@@ -73,7 +87,13 @@ fun LedgerScreen(
                     TallyIconAction(
                         iconKey = "plus",
                         contentDescription = "新建账本",
-                        onClick = { viewModel.openDialog(LedgerDialogKind.CREATE) },
+                        onClick = {
+                            if (canCreateLedger) {
+                                viewModel.openDialog(LedgerDialogKind.CREATE)
+                            } else {
+                                showQuotaDialog = true
+                            }
+                        },
                     )
                 }
             },
@@ -134,6 +154,18 @@ fun LedgerScreen(
                 }
             }
         }
+    }
+
+    if (showQuotaDialog) {
+        FreeQuotaDialog(
+            feature = "账本",
+            limit = FreeQuota.LEDGERS,
+            onDismiss = { showQuotaDialog = false },
+            onOpenPro = {
+                showQuotaDialog = false
+                onOpenPro()
+            },
+        )
     }
 
     LedgerDialogHost(state, viewModel)

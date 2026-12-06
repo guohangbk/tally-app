@@ -4,693 +4,952 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Tally 塔莉 · 只存在手机里的记账本</title>
+<title>Tally 塔莉 · 纯离线记账，Pro 买断</title>
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<meta name="description" content="Tally 塔莉：只存在手机里的记账本。手打、语音、识图、系统分享、付款通知、小莉 AI 对话六种记法，先跑本机关键词规则，认不全也不丢，一律汇成待确认卡等你点确认。AI 提取是可选增强，默认关闭，外发前先脱敏。没有账号、没有服务端，OCR 与金额解析都在本机跑。Kotlin + Jetpack Compose 原生实现，源码可用，本站直接提供 APK 下载。">
-<meta property="og:title" content="Tally 塔莉 · 只存在手机里的记账本">
-<meta property="og:description" content="六种记法先跑本机规则，认不全也不丢，一律等你点确认才落账。没有账号，也没有服务器。">
+<meta name="description" content="Tally 塔莉：只存在手机里的纯离线记账 App。手打、语音、识图、分享、付款通知、问小莉六种记法，先跑本机规则，一律汇成确认卡。Pro 一次买断，解锁无限账本、全部皮肤、无限周期与分期、通知自动记账和 AI 提取。">
+<meta property="og:title" content="Tally 塔莉 · 纯离线记账，Pro 买断">
+<meta property="og:description" content="六种记法，一张确认卡。没有账号，没有服务器；Pro 一次买断，不订阅。">
+<meta name="theme-color" content="#F5F0E6">
+<script>
+(() => {
+  const promoEnd = Date.parse('2027-01-01T00:00:00+08:00');
+  if (Date.now() >= promoEnd) document.documentElement.classList.add('promo-expired');
+  let saved = null;
+  try { saved = localStorage.getItem('tally-theme'); } catch {}
+  if (saved) document.documentElement.dataset.theme = saved;
+  else if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark';
+})();
+</script>
 <style>
-/* ============ Ink & Jasmine：与 App 同一套令牌 ============ */
 :root{
-  --paper:#F6F3EB; --card:#FFFDF8; --ink:#16211D; --ink2:#4C5A53; --ink3:#8D978F;
-  --line:rgba(22,33,29,.10); --brand:#1F4A38; --brand-soft:rgba(31,74,56,.08);
-  --exp:#BF4E3B; --exp-soft:#F6E4DF; --slate:#5E7A8A;
-  --gold:#B98A34; --gold-hi:#E8C57A; --glow:#F5E3BE; --on-glow:#7A5A18;
-  --band:#FAF6EC;
-  --serif:Georgia,"Times New Roman","Songti SC","Noto Serif SC","Source Han Serif SC",SimSun,serif;
-  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",-apple-system,sans-serif;
-  --max:1280px; --r:16px;
+  --paper:#F5F0E6; --paper-2:#FAF6ED; --card:#FFFCF6;
+  --ink:#172820; --ink-2:#4A5B51; --ink-3:#69766C;
+  --line:rgba(23,40,32,.11);
+  --forest:#1F4A38; --forest-2:#275C47;
+  --brand:#1F4A38; --brand-hover:#275C47;
+  --brand-soft:rgba(31,74,56,.07);
+  --accent:#1E5B45;
+  --gold:#8E5E1E; --gold-2:#DDBB78; --gold-3:#F0E1C2;
+  --gold-fill:#F1E3C7;
+  --red:#B34C3C;
+  --shadow:0 16px 40px rgba(16,38,29,.10);
+  --shadow-soft:0 8px 24px rgba(16,38,29,.06);
+  --r:18px; --r-sm:14px;
+  --max:1240px;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --sans:"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --display:"PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,sans-serif;
 }
-body:has(#ink:checked){
-  --paper:#131A17; --card:#1A2320; --ink:#E9E5DA; --ink2:#B9C2BB; --ink3:#93A09A;
-  --line:rgba(233,229,218,.13); --brand:#7ECBA9; --brand-soft:rgba(126,203,169,.12);
-  --exp:#E8917B; --exp-soft:rgba(232,145,123,.14); --slate:#8FA8B6;
-  --gold:#D7B263; --gold-hi:#F0D49A; --glow:rgba(185,138,52,.16); --on-glow:#F0D49A;
-  --band:#18211D;
+[data-theme="dark"]{
+  --paper:#0E1A14; --paper-2:#122019; --card:#17271F;
+  --ink:#F2EDE1; --ink-2:#C4CCC4; --ink-3:#94A198;
+  --line:rgba(242,237,225,.12);
+  --forest:#275C47; --forest-2:#337359;
+  --brand:#275C47; --brand-hover:#337359;
+  --brand-soft:rgba(143,216,184,.09);
+  --accent:#95D6B8;
+  --gold:#D8B26C; --gold-2:#E4C483; --gold-3:rgba(216,178,108,.13);
+  --gold-fill:rgba(216,178,108,.16);
+  --shadow:0 16px 40px rgba(0,0,0,.28);
+  --shadow-soft:0 8px 24px rgba(0,0,0,.22);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;overflow-x:hidden}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
-  font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.03;
-  background-image:radial-gradient(var(--ink) .6px,transparent .7px);background-size:5px 5px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  line-break:strict}
 main,header,footer{position:relative;z-index:1}
-.wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
+.shell{max-width:var(--max);margin:0 auto;padding:0 28px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 a{color:inherit}
-:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
-h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;margin:0}
-h1{font-size:clamp(30px,6vw,48px);line-height:1.18}
-h2{font-size:clamp(22px,3.6vw,30px);line-height:1.3}
-h3{font-size:17px;line-height:1.45}
-p{margin:0}
-ol,ul{margin:0;padding:0}
-.eyebrow{font:600 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
-.lead{color:var(--ink2);font-size:clamp(16px,2.2vw,18px);line-height:1.75}
-.hero .lead,.sub{text-wrap:balance}
-.note{color:var(--ink3);font-size:14px}
-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em;
+img{max-width:100%}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:.9em;
   background:var(--brand-soft);border-radius:5px;padding:1px 5px}
-/* ============ 顶栏 ============ */
-.bar{position:sticky;top:0;z-index:9;background:var(--paper);
-  background:color-mix(in srgb,var(--paper) 88%,transparent);
-  backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.bar .wrap{display:flex;align-items:center;gap:18px;height:60px}
-.mark{display:flex;align-items:center;gap:9px;font-family:var(--serif);font-size:18px;font-weight:600;
-  text-decoration:none;white-space:nowrap}
-.mark svg{width:22px;height:22px}
-.nav{display:flex;gap:17px;margin-left:auto;font-size:14.5px}
-.nav a{text-decoration:none;color:var(--ink2);padding:4px 0;border-bottom:2px solid transparent}
-.nav a:hover{color:var(--ink);border-bottom-color:var(--gold)}
-.switch{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink3);cursor:pointer;
-  margin-left:4px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;user-select:none}
-.switch:hover{border-color:var(--gold);color:var(--ink2)}
-.switch::before{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid var(--gold)}
-body:has(#ink:checked) .switch::before{background:var(--gold)}
-/* ============ 按钮 ============ */
+html:not(.promo-expired) .regular-only{display:none!important}
+html.promo-expired .promo-only{display:none!important}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:6px}
+h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:-.02em;line-height:1.12;margin:0;text-wrap:balance}
+h2{font-size:clamp(31px,3.8vw,46px)}
+h3{font-size:18px;line-height:1.35;font-weight:600}
+p{margin:0}
+ul,ol{margin:0;padding:0;list-style:none}
+.section-rule{display:block;width:40px;height:1px;background:var(--gold);margin-bottom:18px}
+.section-rule.center{margin-left:auto;margin-right:auto}
+.section-lead{color:var(--ink-2);font-size:16.5px;margin-top:14px;max-width:40em;text-wrap:pretty}
+
+/* 顶栏 */
+.site-head{position:sticky;top:0;z-index:50;color:var(--ink);border-bottom:1px solid transparent;
+  background:var(--paper);
+  transition:background .25s ease,color .25s ease,box-shadow .25s ease,border-color .25s ease}
+.site-head.scrolled{background:var(--paper);background:color-mix(in srgb,var(--paper) 92%,transparent);
+  color:var(--ink);border-bottom-color:var(--line);box-shadow:0 10px 30px rgba(12,35,26,.06);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.head-inner{display:flex;align-items:center;gap:24px;height:72px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;
+  font-size:18px;letter-spacing:-.02em;white-space:nowrap}
+.brand svg{width:24px;height:24px;flex:none}
+.nav{display:flex;gap:22px;margin-left:auto;font-size:14px;font-weight:600}
+.nav a{text-decoration:none;opacity:.72;transition:opacity .2s;white-space:nowrap}
+.nav a:hover{opacity:1}
+.head-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.theme-toggle{display:inline-flex;align-items:center;justify-content:center;height:32px;
+  padding:0 12px;border:1px solid currentColor;border-radius:10px;background:transparent;
+  color:inherit;font:600 12.5px/1 var(--sans);cursor:pointer;opacity:.78}
+.theme-toggle:hover{opacity:1}
+
+/* 按钮 */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
-  border-radius:11px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer;
-  transition:transform .18s ease,box-shadow .18s ease,background .18s ease;border:1px solid transparent}
-.btn svg{width:15px;height:15px}
-.btn.solid{background:var(--brand);color:#fff;box-shadow:0 6px 18px rgba(22,33,29,.16)}
-.btn.solid:hover{transform:translateY(-1px);box-shadow:0 10px 24px rgba(22,33,29,.2)}
-.btn.ghost{border-color:var(--line);color:var(--ink);background:var(--card)}
-.btn.ghost:hover{border-color:var(--gold);color:var(--brand)}
-body:has(#ink:checked) .btn.solid{color:#0B1512}
-/* ============ 进场动效：只对初始在视口内的元素，不藏首屏内容 ============ */
-.reveal{transform:translateY(14px);transition:transform .5s ease}
-.reveal.on{transform:none}
-.stagger>*{transform:translateY(12px);transition:transform .45s ease}
-.stagger.on>*{transform:none}
-.stagger.on>*:nth-child(2){transition-delay:.06s}
-.stagger.on>*:nth-child(3){transition-delay:.12s}
-.stagger.on>*:nth-child(4){transition-delay:.18s}
-.stagger.on>*:nth-child(5){transition-delay:.24s}
-.stagger.on>*:nth-child(6){transition-delay:.3s}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-@keyframes drift{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-9px) rotate(.6deg)}}
-@keyframes breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-11px) scale(1.035)}}
-@keyframes stageBreathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-13px) scale(1.03)}}
-@media (prefers-reduced-motion:no-preference){
-  .hero .stage{animation:float 7s ease-in-out infinite}
-  .shots img:hover{animation:breathe 1.9s ease-in-out infinite}
-  .stage img{animation:stageBreathe 3.2s ease-in-out infinite}
-  .stage figure:nth-child(2) img{animation-delay:.4s}
-  .stage figure:nth-child(3) img{animation-delay:.8s}
-  .stage figure:nth-child(4) img{animation-delay:1.2s}
-  .split .shots img:nth-child(even){animation:drift 7s ease-in-out infinite}
-}
-/* ============ 首屏 ============ */
-.hero{padding:clamp(34px,7vw,72px) 0 clamp(28px,5vw,48px)}
-.hero .wrap{text-align:center;display:flex;flex-direction:column;align-items:center}
-.hero h1{margin:14px auto 8px;max-width:18em;font-size:clamp(28px,5vw,42px)}
-.hero .lead{max-width:46em;margin:0 auto;font-size:clamp(15px,1.9vw,17px);color:var(--ink2);font-weight:400}
-.cta{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:20px 0 10px}
-.meta{color:var(--ink3);font-size:12.5px}
-.stage.cta-stage{margin-top:20px}
-.stage.cta-stage + .stage{margin-top:20px}
-.stage{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;width:100%;
-  max-width:1040px;margin:clamp(30px,5vw,48px) auto 0;align-items:end}
-.stage figure{margin:0;min-width:0;transition:transform .25s ease}
-.stage figure:nth-child(1),.stage figure:nth-child(3){transform:translateY(12px)}
-.stage figure:hover{transform:translateY(-6px)}
-.stage img{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);
-  box-shadow:0 14px 30px rgba(22,33,29,.16);display:block;background:var(--card)}
-.stage figcaption{font-size:12px;color:var(--ink3);margin-top:7px;text-align:center;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis}
-/* ============ 流程带 ============ */
-.flow{display:grid;gap:12px;grid-template-columns:repeat(6,minmax(0,1fr));list-style:none}
-.flow li{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 15px 15px}
-.flow li::before{content:attr(data-n);font:600 11px/1 var(--sans);letter-spacing:.14em;color:var(--gold)}
-.flow b{display:block;font-size:15.5px;margin:8px 0 4px}
-.flow p{font-size:13.5px;color:var(--ink2);line-height:1.6}
-.flow li:not(:last-child)::after{content:"";position:absolute;top:50%;right:-9px;width:7px;height:7px;
-  border-right:1.6px solid var(--gold);border-top:1.6px solid var(--gold);
-  transform:translateY(-50%) rotate(45deg);z-index:2}
-.flow .opt{border-color:var(--gold);border-style:dashed}
-/* ============ 章节：编号 + 标题 + 一句话导语，隔章换底色 ============ */
-section.pad{padding:clamp(40px,7vw,76px) 0;border-top:1px solid var(--line)}
-section.pad.alt{background:var(--band)}
-.sh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
-.sh .no{font:600 13px/1 var(--sans);letter-spacing:.16em;color:var(--gold)}
-.sh .tag{margin-left:auto;font-size:13px;color:var(--ink3)}
-.sub{color:var(--ink2);max-width:38em;margin-bottom:clamp(20px,3vw,30px)}
-/* 六种记法：六瓣扇区，静置看名字，悬浮看说明 */
-.ways{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:clamp(24px,5vw,56px);align-items:center}
+  border-radius:10px;padding:12px 18px;font-size:14.5px;font-weight:600;line-height:1;
+  cursor:pointer;border:1px solid transparent;white-space:nowrap;
+  transition:background .16s var(--ease),border-color .16s var(--ease),color .16s var(--ease),box-shadow .16s var(--ease)}
+.btn svg{width:16px;height:16px}
+.btn:active{transform:scale(.985)}
+.btn-gold{background:var(--gold-2);color:#241B0E;border-color:rgba(75,50,12,.14)}
+.btn-gold:hover{background:#E8C98B}
+.btn-green{background:var(--brand);color:#fff}
+.btn-green:hover{background:var(--brand-hover)}
+.btn-line{border-color:currentColor;background:transparent;color:inherit;opacity:.78}
+.btn-line:hover{background:rgba(127,127,127,.08);opacity:1}
+.btn-ghost-light{border-color:rgba(255,255,255,.24);background:transparent;color:#F7F2E6}
+.btn-ghost-light:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.36)}
+.btn-paper{background:#F5F0E6;color:#172820;border-color:rgba(255,255,255,.42)}
+.btn-paper:hover{background:#FFF9EE}
+.btn-outline{border-color:var(--line);background:transparent;color:var(--ink)}
+.btn-outline:hover{border-color:var(--gold);color:var(--accent)}
+.btn-sm{height:32px;padding:0 12px;font-size:12.5px}
+.btn-lg{padding:13px 20px;font-size:15px}
+
+/* 首屏 */
+.hero{position:relative;overflow:hidden;color:var(--ink);background:var(--paper);
+  padding:clamp(72px,8vw,112px) 0 clamp(88px,10vw,136px)}
+.hero-grid{position:relative;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
+  gap:clamp(48px,7vw,96px);align-items:center}
+.hero-copy{animation:heroIn .8s ease both}
+.hero-visual{animation:heroIn .9s .1s ease both}
+@keyframes heroIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hero h1{font-size:clamp(44px,5.2vw,68px);color:var(--ink);margin:0 0 12px}
+.hero h1 em{font-style:normal;color:var(--gold)}
+.hero-sub{font-size:clamp(19px,2vw,24px);font-weight:600;color:var(--ink)}
+.hero-desc{max-width:32em;margin-top:16px;color:var(--ink-2);font-size:16px}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:20px;
+  color:var(--ink-3);font-size:12.5px;font-variant-numeric:tabular-nums}
+.hero-meta li{display:flex;align-items:center;gap:7px}
+.hero-meta li::before{content:"";width:4px;height:4px;border-radius:50%;
+  background:var(--gold);opacity:.8}
+.hero-visual{position:relative;min-height:580px;display:flex;align-items:center;justify-content:center}
+.phones{position:relative;width:min(100%,540px);height:580px}
+.phone{position:absolute;margin:0;border-radius:26px;overflow:hidden;
+  border:1px solid var(--line);background:var(--card);
+  box-shadow:0 24px 60px rgba(23,40,32,.16)}
+.phone img{display:block;width:100%;height:auto}
+.phone-main{width:46%;left:27%;top:20px;z-index:3;transform:rotate(-1deg)}
+.phone-left{width:35%;left:0;top:90px;z-index:2;transform:rotate(-4deg)}
+.phone-right{width:35%;right:0;top:100px;z-index:2;transform:rotate(4deg)}
+
+/* Pro 条 */
+.pro-strip{position:relative;z-index:6;margin-top:-44px;padding-bottom:24px}
+.pro-card{display:grid;grid-template-columns:1.2fr .9fr auto;gap:28px;align-items:center;
+  padding:clamp(24px,4vw,40px);border-radius:20px;color:#F7F2E6;
+  background:var(--forest);border:1px solid rgba(221,187,120,.28);box-shadow:none}
+.pro-label{display:inline-flex;align-items:center;gap:9px;font-size:12px;font-weight:600;
+  letter-spacing:0;color:var(--gold-2)}
+.pro-label::before{content:"";width:16px;height:1px;background:var(--gold-2)}
+.pro-card h2{font-size:clamp(26px,3vw,34px);color:#FFF8E8;margin-top:12px}
+.pro-card p{color:rgba(247,242,230,.68);max-width:38em;margin-top:8px;font-size:14.5px}
+.pro-points{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+.pro-points li{display:flex;align-items:center;gap:8px;font-size:13.5px;color:#F1E8D6}
+.pro-points li::before{content:"";width:6px;height:6px;border-radius:50%;
+  background:var(--gold-2);flex:none}
+.pro-buy{text-align:center;border-left:1px solid rgba(255,255,255,.14);padding-left:28px}
+.pro-buy .price small{display:block;font-size:10.5px;color:rgba(247,242,230,.52)}
+.pro-buy .price b{display:block;font-size:42px;line-height:1;color:#FFF8E8;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.pro-buy .price .price-was{display:block;margin-top:4px;font-size:10.5px;color:rgba(247,242,230,.5)}
+.pro-buy .btn{margin-top:12px}
+.pro-buy > span{display:block;margin-top:8px;font-size:11.5px;color:rgba(247,242,230,.52)}
+
+/* 流程带 */
+.process{background:var(--paper-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.process-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;padding-top:24px;padding-bottom:24px}
+.process-step{position:relative;padding:8px 16px 8px 0}
+.process-step .n{font-size:11px;font-weight:600;letter-spacing:0;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.process-step b{display:block;font-size:15.5px;font-weight:600;margin:6px 0 3px}
+.process-step p{font-size:13.5px;color:var(--ink-2);line-height:1.65}
+.process-step:not(:last-child)::after{content:"";position:absolute;right:0;top:18%;height:64%;
+  width:1px;background:var(--line)}
+
+/* 章节 */
+.section{padding:clamp(72px,8vw,104px) 0;border-top:1px solid var(--line)}
+.alt{background:var(--paper-2)}
+.section-head{max-width:780px;margin-bottom:clamp(32px,4vw,48px)}
+.section-head.center{text-align:center;margin-left:auto;margin-right:auto}
+.section-head h2{margin-top:0}
+
+/* 六种记法 */
+.ways-visual{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);
+  gap:clamp(32px,5vw,64px);align-items:center}
+.pie-wrap{min-width:0}
 .pie{position:relative;width:min(100%,460px);aspect-ratio:1;margin:auto}
 .pie svg{width:100%;height:100%;display:block;overflow:visible}
 .petal path{fill:var(--brand-soft);stroke:var(--gold);stroke-width:1.1;
   transition:fill .2s ease,filter .2s ease}
-.petal:nth-child(2) path{fill:color-mix(in srgb,var(--brand-soft) 82%,var(--glow))}
-.petal:nth-child(4) path{fill:color-mix(in srgb,var(--brand-soft) 65%,var(--glow))}
-.petal:hover path,.petal:focus path{fill:var(--glow);filter:drop-shadow(0 8px 12px rgba(22,33,29,.14))}
-.petal text{font:600 19px var(--sans);fill:var(--ink);text-anchor:middle;pointer-events:none}
-.petal .em{font:500 10px var(--sans);fill:var(--gold)}
-.petal .hint{font:500 10.5px var(--sans);fill:var(--ink3);text-anchor:middle}
+.petal:hover path,.petal:focus path{fill:var(--gold-fill);
+  filter:drop-shadow(0 8px 12px rgba(22,33,29,.14))}
+.petal text{font:700 19px var(--sans);fill:var(--ink);text-anchor:middle;pointer-events:none}
+.petal .em{font:600 10px var(--sans);fill:var(--gold)}
+.petal .hint{font:500 10.5px var(--sans);fill:var(--ink-3);text-anchor:middle}
 .petal{cursor:pointer;outline:none}
-.petal:focus,.petal:focus-visible{outline:none}
 .petal,.petal *{user-select:none;-webkit-tap-highlight-color:transparent}
 .petal path{pointer-events:visiblePainted}
-.petal path::selection,.petal text::selection{background:transparent}
-.pie-core{font:600 20px var(--sans);fill:var(--ink);text-anchor:middle;pointer-events:none}
-.pie-tip{position:absolute;left:50%;bottom:-6px;transform:translate(-50%,10px);width:min(90%,360px);
-  background:var(--card);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;
-  box-shadow:0 14px 32px rgba(22,33,29,.18);opacity:0;visibility:hidden;pointer-events:none;
-  transition:opacity .18s ease,transform .18s ease,visibility .18s;z-index:4;text-align:left}
-.pie-tip.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
-.pie-tip b{display:block;font:600 14px var(--sans);color:var(--ink);margin-bottom:3px}
-.pie-tip span{display:block;font-size:12.5px;color:var(--ink2);line-height:1.55}
-/* 确认清单 */
-.proof{display:grid;gap:10px;list-style:none}
-.proof li{display:grid;grid-template-columns:26px 1fr;gap:12px;align-items:start;
-  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px 16px}
-.proof li svg{width:20px;height:20px;margin-top:3px}
-.proof b{display:block;font-size:15.5px}
-.proof small{display:block;color:var(--ink3);font-size:13.5px;margin-top:3px}
-/* 图文两栏 */
-.split{display:grid;gap:clamp(22px,5vw,46px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}
-.split.top{align-items:start}
-.split.rev>*:first-child{order:2}
-.shots{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(170px,230px));justify-content:center;list-style:none}
-.shots figure{margin:0;max-width:250px}
-.shots img{width:100%;height:auto;border-radius:18px;border:1px solid var(--line);display:block;
-  box-shadow:0 12px 26px rgba(22,33,29,.12);
-  transition:transform .25s ease,box-shadow .25s ease;cursor:zoom-in}
-.shots figure:hover img,.stage figure:hover img{transform:translateY(-7px) scale(1.04);
-  box-shadow:0 24px 48px rgba(22,33,29,.26);animation:none}
-.stage img{cursor:zoom-in;transition:transform .25s ease,box-shadow .25s ease}
-.lightbox{position:fixed;inset:0;z-index:99;display:none;place-items:center;padding:clamp(12px,4vw,40px);
-  background:rgba(10,16,13,.74);backdrop-filter:blur(8px);cursor:zoom-out}
+.pie-core{font:800 20px var(--sans);fill:var(--ink);text-anchor:middle;pointer-events:none}
+.pie-tip{position:relative;margin-top:16px;background:transparent;border:0;border-top:1px solid var(--line);
+  border-radius:0;padding:16px 0 0;min-height:76px;box-shadow:none}
+.pie-tip b{display:block;font-size:14.5px;color:var(--ink);margin-bottom:4px}
+.pie-tip span{display:block;font-size:13px;color:var(--ink-2);line-height:1.6}
+.entry-side{display:flex;flex-direction:column;align-items:center;gap:18px}
+.phone-frame{position:relative;margin:0;border-radius:16px;overflow:hidden;
+  border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow-soft)}
+.phone-frame img{display:block;width:100%;height:auto}
+.entry-side .phone-frame{max-width:300px}
+.entry-note{max-width:320px;background:none;border:0;border-top:1px solid var(--line);
+  border-radius:0;padding:16px 0 0;box-shadow:none}
+.entry-note span{font-size:11px;font-weight:600;letter-spacing:0;color:var(--gold)}
+.entry-note p{font-size:13.5px;color:var(--ink-2);margin-top:6px}
+.way-list{display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px;margin-top:44px}
+.way-list article{background:none;border:0;border-top:1px solid var(--line);border-radius:0;
+  padding:16px 0 0;box-shadow:none}
+.way-list b{display:flex;align-items:center;gap:8px;font-size:15.5px;font-weight:600}
+.way-list b::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--gold);flex:none}
+.way-list p{font-size:13.5px;color:var(--ink-2);margin-top:5px;line-height:1.65}
+
+/* 确认 */
+.confirm-section{color:var(--ink);border-top:1px solid var(--line);background:var(--paper-2)}
+.confirm-grid{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);
+  gap:clamp(32px,6vw,80px);align-items:start}
+.confirm-phone{max-width:330px;margin:0 auto;border-color:rgba(231,197,126,.28);
+  box-shadow:0 18px 46px rgba(23,40,32,.14)}
+.confirm-section h2{color:var(--ink)}
+.confirm-section .section-rule{background:var(--gold)}
+.confirm-section .section-lead{color:var(--ink-2)}
+.proof-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px 28px;margin-top:0}
+.proof{background:none;border:0;border-top:1px solid var(--line);
+  border-radius:0;padding:16px 0 0}
+.proof .n{font-size:11px;font-weight:600;letter-spacing:0;color:var(--gold)}
+.proof b{display:block;font-size:15px;font-weight:600;color:var(--ink);margin:8px 0 4px}
+.proof p{font-size:13px;color:var(--ink-2);line-height:1.6}
+
+/* AI */
+.split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+  gap:clamp(32px,6vw,80px);align-items:center}
+.ai-phone{max-width:330px;margin:0 auto}
+.privacy-phone{max-width:330px;margin:0 auto}
+.privacy-phone img{aspect-ratio:720/1000;object-fit:cover;object-position:top}
+.ai-steps{display:grid;grid-template-columns:1fr 1fr;gap:24px 28px;margin-top:0}
+.ai-steps > div{background:none;border:0;border-top:1px solid var(--line);border-radius:0;
+  padding:16px 0 0;box-shadow:none}
+.ai-steps span{font-size:11px;font-weight:600;letter-spacing:0;color:var(--gold)}
+.ai-steps b{display:block;font-size:15px;font-weight:600;margin:7px 0 4px}
+.ai-steps p{font-size:13px;color:var(--ink-2);line-height:1.6}
+
+/* 账本与统计 */
+.ledger-grid{display:grid;grid-template-columns:1fr 1.05fr;
+  gap:clamp(32px,6vw,72px);align-items:center}
+.ledger-list{display:grid}
+.ledger-item{display:grid;grid-template-columns:42px 1fr;gap:14px;padding:18px 0;
+  border-bottom:1px solid var(--line)}
+.ledger-item:last-child{border-bottom:0}
+.ledger-item .icon{width:42px;height:42px;border-radius:13px;background:var(--brand-soft);
+  display:grid;place-items:center;color:var(--accent)}
+.ledger-item .icon svg{width:20px;height:20px}
+.ledger-item b{display:block;font-size:16.5px;font-weight:600}
+.ledger-item p{font-size:14px;color:var(--ink-2);margin-top:4px}
+.ledger-phones{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.ledger-phones figure{margin:0;border-radius:22px;overflow:hidden;
+  border:1px solid var(--line);box-shadow:var(--shadow-soft);background:var(--card)}
+.ledger-phones figure:nth-child(1){transform:none}
+.ledger-phones img{display:block;width:100%;height:auto}
+
+/* 隐私 */
+.privacy-list{display:grid;margin-top:26px}
+.privacy-item{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:14px 0;
+  border-bottom:1px solid var(--line)}
+.privacy-item:last-child{border-bottom:0}
+.privacy-item svg{width:18px;height:18px;margin-top:4px;color:var(--accent)}
+.privacy-item b{display:block;font-size:15px;font-weight:600}
+.privacy-item p{font-size:13.5px;color:var(--ink-2);margin-top:3px}
+.perm-chips{display:flex;flex-wrap:wrap;gap:0;margin-top:24px;padding-top:14px;border-top:1px solid var(--line)}
+.perm-chips span{font-size:12px;color:var(--ink-3);background:none;border:0;border-radius:0;padding:0}
+.perm-chips span+span::before{content:"·";margin:0 8px;color:var(--line)}
+
+/* Pro */
+.pro-section{background:var(--paper-2)}
+.promo-banner{position:relative;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  gap:10px 16px;max-width:980px;margin:0 auto 18px;padding:12px 20px;border-radius:16px;
+  background:var(--gold-3);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.promo-live{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:600;
+  letter-spacing:0}
+.promo-live i{width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.promo-banner b{font-size:15px;letter-spacing:-.01em}
+.promo-was{font-size:12.5px;color:var(--ink-3)}
+.promo-was s{text-decoration:line-through}
+.promo-clock{margin-left:auto;padding:0 0 0 12px;border-left:1px solid var(--line);
+  font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.pricing{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:860px;
+  margin:0 auto;align-items:stretch}
+.plan{display:flex;flex-direction:column;border-radius:16px;padding:24px;
+  background:var(--card);border:1px solid var(--line);box-shadow:none}
+.plan.pro-plan{background:var(--forest);
+  border-color:rgba(231,197,126,.38);color:#F7F2E6;
+  box-shadow:none;position:relative;overflow:hidden}
+.plan-top{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;min-height:46px}
+.plan h3{font-size:20px}
+.plan-price-line{display:flex;align-items:baseline;gap:6px}
+.plan-price{font-size:clamp(30px,3.6vw,40px);font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.plan-was{font-size:12px;color:var(--ink-3);text-decoration:line-through}
+.pro-plan .plan-was{color:rgba(247,242,230,.45)}
+.plan-pill-row{display:flex;align-items:flex-start;height:28px;margin-top:8px}
+.plan-pill{display:inline-flex;padding:3px 8px;border-radius:6px;font-size:10.5px;
+  font-weight:700;line-height:1.6;white-space:nowrap;color:#F2D394;
+  background:rgba(242,211,148,.1);border:1px solid rgba(242,211,148,.3)}
+.plan-pill-muted{color:var(--ink-3);background:var(--brand-soft);border-color:var(--line)}
+.plan-desc{font-size:13px;line-height:20px;color:var(--ink-2);margin-top:6px;min-height:20px}
+.pro-plan .plan-desc{color:rgba(247,242,230,.66)}
+.plan-list{display:grid;grid-auto-rows:34px;margin:14px 0 22px;font-size:13.5px}
+.plan-list li{display:flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:34px;padding:0 2px}
+.plan-list span{color:var(--ink-2)}
+.plan-list b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.pro-plan .plan-list span{color:rgba(247,242,230,.68)}
+.pro-plan .plan-list b{color:#F7F2E6}
+.pro-section .section-head{margin-bottom:24px}
+.plan .btn{width:100%;margin-top:auto}
+.activation{display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px;max-width:980px;
+  margin:32px auto 0}
+.activation > div{background:none;border:0;border-top:1px solid var(--line);border-radius:0;
+  padding:16px 0 0;box-shadow:none}
+.activation span{font-size:11px;font-weight:600;letter-spacing:0;color:var(--gold)}
+.activation b{display:block;font-size:15px;font-weight:600;margin:6px 0 2px}
+.activation p{font-size:13px;color:var(--ink-2)}
+/* 下载 */
+.download-card{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(28px,5vw,64px);
+  align-items:center;padding:clamp(28px,5vw,54px);border-radius:20px;color:#F7F2E6;
+  background:var(--forest);border:1px solid rgba(231,197,126,.24);box-shadow:none}
+.download-card h2{color:#FFF9EC}
+.download-card p{color:rgba(247,242,230,.66);margin-top:14px;max-width:34em}
+.download-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.download-meta{display:grid;gap:12px}
+.download-meta li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;
+  border-bottom:1px solid rgba(255,255,255,.12);font-size:13.5px}
+.download-meta li:last-child{border-bottom:0}
+.download-meta b{color:rgba(247,242,230,.55);font-weight:600}
+.download-meta span{color:#F7F2E6;text-align:right}
+.download-note{font-size:12.5px;color:var(--ink-3);margin-top:18px;line-height:1.7}
+
+/* 页脚 */
+footer{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--ink-3);font-size:13px}
+.footer-inner{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between}
+.footer-brand{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink)}
+.footer-brand svg{width:22px;height:22px}
+.footer-brand p{font-size:12px;color:var(--ink-3);font-weight:400;margin-top:2px}
+.footer-links{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.footer-links a{text-decoration:none;opacity:.8}
+.footer-links a:hover{opacity:1;color:var(--accent)}
+.footer-docs{width:100%;display:flex;flex-wrap:wrap;gap:8px 18px;padding-top:14px;
+  border-top:1px solid var(--line);font-size:12px}
+.footer-docs a{text-decoration:none;opacity:.75}
+.footer-docs a:hover{opacity:1;color:var(--accent)}
+
+/* 放大查看 */
+.lightbox{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:20px;
+  background:rgba(6,16,12,.82);backdrop-filter:blur(10px);cursor:zoom-out}
 .lightbox.on{display:grid}
-.lightbox img{max-width:min(100%,1100px);max-height:92vh;width:auto;height:auto;object-fit:contain;
-  border-radius:18px;border:1px solid rgba(255,255,255,.22);box-shadow:0 30px 80px rgba(0,0,0,.4)}
-.shots figcaption{font-size:12.5px;color:var(--ink3);margin-top:7px;text-align:center}
-.rows{display:grid;gap:2px}
-.row{display:grid;grid-template-columns:112px 1fr;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}
-.row dt{font-weight:600;font-size:14.5px}
-.row dd{margin:0;color:var(--ink2);font-size:14.5px}
-.row dd b{color:var(--ink)}
-/* 标记 */
-.marks{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));list-style:none}
-.marks li{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px 15px;
-  font-size:14px;color:var(--ink2);line-height:1.6}
-.marks b{display:block;color:var(--ink);font-size:15px;margin:7px 0 3px}
-.marks i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);vertical-align:2px}
-.marks i.brand{background:var(--brand)}
-.marks i.exp{background:var(--exp)}
-.marks i.slate{background:var(--slate)}
-.marks i.dim{background:var(--ink3)}
-/* 下载卡 */
-.get{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,32px)}
-.get .req{display:grid;gap:10px 22px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:18px 0}
-.get .req div{font-size:14px;color:var(--ink2);border-left:2px solid var(--gold);padding-left:11px}
-.get .req b{color:var(--ink);margin-right:6px}
-.perm{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.perm.block{gap:9px;margin:0}
-.perm.block .chip{font-size:13px;padding:7px 12px;border:1px solid var(--line);border-radius:9px;
-  display:flex;align-items:center;gap:7px}
-.perm.block .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--brand)}
-.chip{font-size:12.5px;color:var(--ink2);background:var(--brand-soft);border-radius:999px;padding:5px 11px}
-.bound{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));list-style:none}
-.bound li{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:14px 16px;font-size:14.5px;color:var(--ink2)}
-.bound b{display:block;color:var(--ink);font-size:15px;margin-bottom:3px}
-/* 文档 */
-.docs{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-.docs a{display:block;text-decoration:none;background:var(--card);border:1px solid var(--line);
-  border-radius:13px;padding:14px 15px;transition:border-color .2s ease}
-.docs a:hover{border-color:var(--gold)}
-.docs b{display:block;font-size:15px}
-.docs span{font-size:13px;color:var(--ink3)}
-footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--ink3);font-size:13.5px}
-footer .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-footer a{text-decoration:none}
-footer a:hover{color:var(--brand)}
-/* ============ 响应式 ============ */
-@media (max-width:1000px){.flow{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:1100px){
-  .stage{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:800px}
-  .stage figure:nth-child(1),.stage figure:nth-child(3){transform:none}
-  .ways{grid-template-columns:1fr}
-}
-@media (max-width:900px){
-  .hero .wrap,.split{grid-template-columns:1fr}
-  .split.rev>*:first-child{order:0}
+.lightbox img{max-width:min(100%,1000px);max-height:92vh;width:auto;height:auto;
+  border-radius:16px;border:1px solid rgba(255,255,255,.2);box-shadow:0 30px 90px rgba(0,0,0,.5)}
+body.lock{overflow:hidden}
+.zoom{cursor:zoom-in}
+
+/* 移动端底栏 */
+.mobile-bar{position:fixed;left:0;right:0;bottom:0;z-index:70;display:none;gap:10px;
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+  background:var(--paper);background:color-mix(in srgb,var(--paper) 94%,transparent);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-top:1px solid var(--line);transform:translateY(110%);transition:transform .25s ease}
+.mobile-bar.show{transform:none}
+.mobile-bar .btn{flex:1}
+
+/* 进场 */
+.reveal{transform:translateY(10px);transition:transform .45s var(--ease),opacity .45s var(--ease);opacity:0}
+.reveal.on{transform:none;opacity:1}
+
+@media(max-width:1080px){
   .nav{display:none}
-  .flow{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .flow li:not(:last-child)::after{display:none}
-  .ways{grid-template-columns:1fr}
-  .lightbox{padding:10px}
-  .lightbox img{max-height:94vh}
-  .pie-tip{position:static;transform:none;width:auto;opacity:1;visibility:visible;margin-top:10px}
+  .hero-grid{grid-template-columns:1fr;gap:40px}
+  .hero-visual{min-height:580px;margin-top:10px}
+  .pro-card{grid-template-columns:1fr 1fr}
+  .pro-buy{grid-column:1/-1;border-left:0;border-top:1px solid rgba(255,255,255,.14);
+    padding:20px 0 0;display:flex;align-items:center;justify-content:space-between;
+    gap:20px;text-align:left}
+  .pro-buy .btn{margin-top:0}
+  .pro-buy > span{margin-top:0}
+  .ways-visual{grid-template-columns:1fr;gap:30px}
+  .entry-side{flex-direction:row;justify-content:center}
+  .way-list{grid-template-columns:repeat(2,1fr)}
+  .confirm-grid,.split,.ledger-grid,.download-card{grid-template-columns:1fr}
+  .confirm-phone{order:-1}
+  .ai-phone{order:-1}
+  .ledger-phones{max-width:620px;margin:0 auto}
 }
-@media (max-width:520px){
-  body{font-size:15.5px}
-  .row{grid-template-columns:1fr;gap:3px}
-  .flow{grid-template-columns:1fr}
-  .stage{gap:16px}
-  .stage figcaption{font-size:11px}
+@media(max-width:900px){
+  .mobile-bar{display:flex}
+  body{padding-bottom:78px}
 }
-@media (prefers-reduced-motion:reduce){
+@media(max-width:720px){
+  .shell{padding:0 18px}
+  .head-inner{height:64px;gap:12px}
+  .theme-toggle{display:none}
+  .head-actions .btn-sm{height:32px;padding:0 12px;font-size:12px}
+  .hero{padding-top:48px;padding-bottom:96px}
+  .hero h1{font-size:clamp(40px,11vw,60px)}
+  .hero-visual{min-height:420px}
+  .phones{height:400px}
+  .promo-banner{justify-content:flex-start;padding:12px 14px;gap:8px 12px}
+  .promo-clock{margin-left:0}
+  .pricing{grid-template-columns:1fr;max-width:520px}
+  .pro-plan{order:-1}
+  .plan{padding:22px 20px}
+  .plan h3{font-size:19px}
+  .plan-list{grid-auto-rows:36px}
+  .plan-list li{min-height:36px}
+  .pro-strip{margin-top:-42px}
+  .pro-card{grid-template-columns:1fr;padding:24px 20px;gap:20px}
+  .pro-points{grid-template-columns:.85fr 1.15fr}
+  .pro-buy{flex-direction:row;align-items:center;flex-wrap:wrap;gap:12px 20px}
+  .pro-buy .price b{font-size:36px}
+  .pro-buy .btn{margin-left:auto}
+  .pro-buy > span{width:100%;margin-top:0}
+  .process-grid{grid-template-columns:1fr 1fr}
+  .process-step:nth-child(2)::after{display:none}
+  .way-list{grid-template-columns:1fr}
+  .proof-grid,.ai-steps{grid-template-columns:1fr}
+  .entry-side{flex-direction:column}
+  .activation{grid-template-columns:1fr}
+  .download-meta li{font-size:12.5px}
+  .footer-inner{flex-direction:column}
+}
+@media(max-width:460px){
+  .hero-actions .btn{width:100%}
+  .hero-meta{font-size:11.5px;gap:8px 12px}
+  .phone-left,.phone-right{opacity:.68}
+}
+@media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{transition:none!important;animation:none!important}
-  .reveal,.stagger>*{opacity:1;transform:none}
+  .reveal{transform:none!important;opacity:1!important}
 }
 </style>
 </head>
 <body>
-<input type="checkbox" id="ink" class="sr">
 
-<header class="bar">
-  <div class="wrap">
-    <a class="mark" href="#top">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#B98A34" stroke-width="1.6" stroke-linejoin="round"><path d="M12 12c0-3.4 1.1-5.3 3.3-5.7 1.9-.3 3 1 3 2.7 0 2-1.6 3-3.6 3.1"/><path d="M12 12c-3.4 0-5.3-1.1-5.7-3.3-.3-1.9 1-3 2.7-3 2 0 3 1.6 3.1 3.6"/><path d="M12 12c0 3.4-1.1 5.3-3.3 5.7-1.9.3-3-1-3-2.7 0-2 1.6-1.6 3.6-3.1"/><path d="M12 12c3.4 0 5.3 1.1 5.7 3.3.3 1.9 1 3-2.7 3-2 0-3-1.6-3.1-3.6"/></g></svg>
+<header class="site-head" id="siteHead">
+  <div class="shell head-inner">
+    <a class="brand" href="#top" aria-label="Tally 塔莉首页">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#C3923F" stroke-width="1.6" stroke-linejoin="round"><path d="M12 12c0-3.4 1.1-5.3 3.3-5.7 1.9-.3 3 1 3 2.7 0 2-1.6 3-3.6 3.1"/><path d="M12 12c-3.4 0-5.3-1.1-5.7-3.3-.3-1.9 1-3 2.7-3 2 0 3 1.6 3.1 3.6"/><path d="M12 12c0 3.4-1.1 5.3-3.3 5.7-1.9.3-3-1-3-2.7 0-2 1.6-1.6 3.6-3.1"/><path d="M12 12c3.4 0 5.3 1.1 5.7 3.3.3 1.9 1 3-2.7 3-2 0-3-1.6-3.1-3.6"/></g></svg>
       Tally 塔莉
     </a>
-    <nav class="nav" aria-label="页面导航">
-      <a href="#flow">六步</a>
-      <a href="#entry">怎么记</a>
-      <a href="#confirm">确认</a>
-      <a href="#ai">AI</a>
-      <a href="#view">看账</a>
-      <a href="#books">账本</a>
-      <a href="#data">数据</a>
-      <a href="guide.html">使用指南</a>
-      <a href="#get">下载</a>
+    <nav class="nav" aria-label="主导航">
+      <a href="#ways">六种记法</a>
+      <a href="#confirm">确认落账</a>
+      <a href="#ai">AI 提取</a>
+      <a href="#ledger">账本与统计</a>
+      <a href="#privacy">数据</a>
+      <a href="#pro">Pro</a>
+      <a href="guide.html">指南</a>
     </nav>
-    <label class="switch" for="ink" role="button" tabindex="0">墨色</label>
+    <div class="head-actions">
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换夜间模式">夜间</button>
+      <a class="btn btn-gold btn-sm" href="#pro">
+        <span class="promo-only">Pro ¥9.9</span>
+        <span class="regular-only">Pro 买断</span>
+      </a>
+      <a class="btn btn-line btn-sm" href="https://tally.guohang.asia/download-apk">下载</a>
+    </div>
   </div>
 </header>
 
 <main id="top">
 
   <section class="hero">
-    <div class="wrap">
-      <div class="reveal">
-        <span class="eyebrow">Local-first ledger</span>
-        <h1>纯离线、功能多、AI赋能</h1>
-        <p class="lead">小莉帮你管好每一笔收支</p>
-        <div class="cta cta-stage">
-          <a class="btn solid" href="https://tally.guohang.asia/download-apk">
+    <div class="shell hero-grid">
+      <div class="hero-copy">
+        <h1>纯离线、功能多<br><em>AI 赋能</em></h1>
+        <p class="hero-sub">小莉帮你管好每一笔收支</p>
+        <p class="hero-desc">手打、语音、识图、分享、付款通知、问小莉，六种记法汇成一张确认卡。账单、预算、备份都留在本机。</p>
+        <div class="hero-actions">
+          <a class="btn btn-green btn-lg" href="https://tally.guohang.asia/download-apk">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             下载 APK
           </a>
-          <a class="btn ghost" href="https://github.com/guohangbk/tally-app">看源码</a>
-          <a class="btn ghost" href="guide.html">使用指南</a>
+          <a class="btn btn-outline btn-lg" href="#pro">了解 Pro</a>
         </div>
-        <p class="meta">只含 arm64-v8a，Android 9 起，BUSL-1.1 源码可用</p>
-      </div>
-      <div class="stage stagger">
-        <figure><img src="assets/shot-home.jpg" width="720" height="1600" alt="首页：本月收支、69% 的预算进度条和 4 笔待确认入口"></figure>
-        <figure><img src="assets/shot-stats.jpg" width="720" height="1600" alt="统计页：本月收支、每日统计、星期分布与分类报表"></figure>
-        <figure><img src="assets/shot-ledgers.jpg" width="720" height="1600" alt="我的账本：日常、装修、买车、旅行、家庭共用五本账并列"></figure>
-        <figure><img src="assets/shot-chat.jpg" width="720" height="1600" alt="小莉对话：一句话返回两张账单草稿，仍要确认才落账"></figure>
-      </div>
-    </div>
-  </section>
-
-  <!-- 01 主线：一笔账从哪来、经过什么、什么时候才算数 -->
-  <section class="pad" id="flow">
-    <div class="wrap">
-      <div class="sh reveal"><span class="no">01</span><h2>一笔账的六步</h2><span class="tag">整个 App 只有这一条主线</span></div>
-      <p class="sub">先跑本机规则，认不全也不丢；AI 只在缺字段那一步补一把，而且默认关着。</p>
-      <ol class="flow stagger">
-        <li data-n="STEP 1"><b>送到面前</b><p>手打、语音、识图、分享、付款通知、问小莉。</p></li>
-        <li data-n="STEP 2"><b>本机规则</b><p>先查你自己的关键词规则，命中就填好。</p></li>
-        <li data-n="STEP 3"><b>认不全也不丢</b><p>缺哪项标红留空，不猜也不扔。</p></li>
-        <li class="opt" data-n="STEP 4"><b>AI 提取（可选）</b><p>开了且缺金额或缺分类才走，先脱敏。</p></li>
-        <li data-n="STEP 5"><b>待确认卡</b><p>几条来路汇成一张卡，逐笔勾选。</p></li>
-        <li data-n="STEP 6"><b>你点存入</b><p>这之后才进账本、才参与统计。</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- 02 六种记法 -->
-  <section class="pad alt" id="entry">
-    <div class="wrap">
-      <div class="sh reveal"><span class="no">02</span><h2>六种记法</h2><span class="tag">手打、语音、识图、分享、通知、问小莉</span></div>
-      <p class="sub">六种入口各管一种场景，最后都汇到同一张确认卡。</p>
-      <div class="ways reveal">
-        <div class="pie" aria-label="六种记账入口：手打、语音、识图、分享、通知、问小莉">
-          <svg viewBox="0 0 400 400" role="img" aria-hidden="true">
-            <g class="petal" tabindex="0" data-tip="手打 · 4×4 键盘｜点 ＋，输金额，选分类。支持 38+12 这类算式，按保存就是等号，备注、日期、凭证图都在同一页。">
-              <path d="M114.6 32.5 A188 188 0 0 1 285.4 32.5 L235.4 130.5 A78 78 0 0 0 164.6 130.5 Z"/>
-              <text x="200" y="62">手打</text><text class="em" x="200" y="76">4×4 键盘</text><text class="hint" x="200" y="90">点＋输金额</text></g>
-            <g class="petal" tabindex="0" data-tip="语音 · 说一句｜长按 ＋ 上滑，按住说完松手；「二十九块八毛五」在本机解析成 29.85，说满 20 秒先提示再收尾。">
-              <path d="M302.4 42.3 A188 188 0 0 1 387.7 190.2 L277.9 195.9 A78 78 0 0 0 242.5 134.6 Z"/>
-              <text x="314" y="128">语音</text><text class="em" x="314" y="142">说一句</text><text class="hint" x="314" y="156">松手出草稿</text></g>
-            <g class="petal" tabindex="0" data-tip="识图 · 支付截图｜长按 ＋ 左滑，从相册挑，一次最多 9 张。端侧 OCR 加本机规则先抽字段，图片不出手机。">
-              <path d="M387.7 209.8 A188 188 0 0 1 302.4 357.7 L242.5 265.4 A78 78 0 0 0 277.9 204.1 Z"/>
-              <text x="314" y="260">识图</text><text class="em" x="314" y="274">支付截图</text><text class="hint" x="314" y="288">最多 9 张</text></g>
-            <g class="petal" tabindex="0" data-tip="分享 · 塔莉速记｜相册或文件里选图，系统分享里点「塔莉速记」，回首页走同一张确认卡。">
-              <path d="M285.4 367.5 A188 188 0 0 1 114.6 367.5 L164.6 269.5 A78 78 0 0 0 235.4 269.5 Z"/>
-              <text x="200" y="326">分享</text><text class="em" x="200" y="340">塔莉速记</text><text class="hint" x="200" y="354">分享即识别</text></g>
-            <g class="petal" tabindex="0" data-tip="通知 · 什么都不用做｜照常付款，通知自己进来；按内容认支付成功，推广和汇总不入账。">
-              <path d="M97.6 357.7 A188 188 0 0 1 12.3 209.8 L122.1 204.1 A78 78 0 0 0 157.5 265.4 Z"/>
-              <text x="86" y="260">通知</text><text class="em" x="86" y="274">什么都不用做</text><text class="hint" x="86" y="288">支付才入账</text></g>
-            <g class="petal" tabindex="0" data-tip="问小莉 · 直接说｜长按 ＋ 右滑打开对话，说话、打字、发图都行；小莉给出的账单仍要你点确认。">
-              <path d="M12.3 190.2 A188 188 0 0 1 97.6 42.3 L157.5 134.6 A78 78 0 0 0 122.1 195.9 Z"/>
-              <text x="86" y="128">问小莉</text><text class="em" x="86" y="142">AI 对话</text><text class="hint" x="86" y="156">说完出账单卡</text></g>
-            <text class="pie-core" x="200" y="205">六种方式</text>
-          </svg>
-          <div class="pie-tip" aria-live="polite"><b></b><span></span></div>
-        </div>
-        <ul class="shots stagger">
-          <li><figure><img src="assets/shot-entry.jpg" width="720" height="1600" alt="记账页：分类、金额、备注、标签与数字键盘，金额写着 38.5"><figcaption>手打：所有字段都在同一页</figcaption></figure></li>
+        <ul class="hero-meta">
+          <li>Android 9+</li>
+          <li>arm64-v8a</li>
+          <li>纯离线、无账号</li>
+          <li>无广告、无订阅</li>
         </ul>
       </div>
+      <div class="hero-visual">
+        <div class="phones">
+          <figure class="phone phone-left"><img class="zoom" src="assets/shot-stats.jpg" width="720" height="1600" loading="eager" decoding="async" alt="统计页：本月收支、预算、趋势和分类报表"></figure>
+          <figure class="phone phone-main"><img class="zoom" src="assets/shot-home.jpg" width="720" height="1600" loading="eager" decoding="async" alt="首页：本月收支、预算进度和待确认入口"></figure>
+          <figure class="phone phone-right"><img class="zoom" src="assets/shot-chat.jpg" width="720" height="1600" loading="eager" decoding="async" alt="问小莉：一句话返回账单草稿，确认后才落账"></figure>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- 03 要你确认 -->
-  <section class="pad" id="confirm">
-    <div class="wrap split">
-      <div>
-      <div class="sh reveal"><span class="no">03</span><h2>落账前都要你确认</h2><span class="tag">没有静默写账</span></div>
-      <p class="sub">识别可以自动，落账不行。机器抓来的每一笔都先摆成草稿，等你点存入。</p>
-      <ul class="proof stagger">
-        <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7L10 17l-6-6" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><b>确认卡是唯一入口</b><small>语音、识图、分享、通知都汇到这一张卡，点「存入」才写进账本。</small></div>
-        </li>
-        <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7L10 17l-6-6" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><b>缺分类就标红</b><small>认不出分类的行标红置顶，勾着它时存入按钮是灰的——宁可你选一次，不替你编一个。</small></div>
-        </li>
-        <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7L10 17l-6-6" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><b>没处理完不会丢</b><small>中途退出、进程被系统杀掉都算，这批账留在本机；下次打开首页，预算进度条下面出现「有 N 笔待确认」。</small></div>
-        </li>
-        <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7L10 17l-6-6" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><b>同一笔不会被记两次</b><small>后到的只补空字段，不覆盖你改过的值；已经入账的订单号再推一次直接丢弃。</small></div>
-        </li>
-        <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7L10 17l-6-6" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><b>放着不管会自己过期</b><small>机器抓来的草稿 30 天没人确认就退出待确认清单，不会哪天突然冒出来。</small></div>
-        </li>
-        <li>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7L10 17l-6-6" fill="none" stroke="var(--brand)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <div><b>通知原文不留档</b><small>解析完就丢，不写数据库、不进日志；日志里只留「哪个应用、多少钱、认出了哪几个字段」。</small></div>
-        </li>
-      </ul>
+  <section class="pro-strip" aria-label="Tally Pro 买断">
+    <div class="shell">
+      <div class="pro-card">
+        <div>
+          <span class="pro-label">TALLY PRO · 一次买断</span>
+          <h2>完整塔莉，一次买断</h2>
+          <p>无限账本、全部皮肤、无限周期与分期；通知自动记账与 AI 提取也在 Pro 里。</p>
+        </div>
+        <ul class="pro-points">
+          <li>无限账本</li>
+          <li>全部皮肤</li>
+          <li>无限周期 / 分期</li>
+          <li>通知自动记账 + AI 提取</li>
+        </ul>
+        <div class="pro-buy">
+          <div class="price">
+            <small class="promo-only">限时首发</small>
+            <b class="promo-only">¥9.9</b>
+            <span class="price-was promo-only"><s>¥39.9</s> 日常价</span>
+            <small class="regular-only">买断价</small>
+            <b class="regular-only">¥39.9</b>
+          </div>
+          <a class="btn btn-gold" href="https://afdian.com/item/6bccce9aefee11f1ba18525400c8052f" target="_blank" rel="noopener">购买激活码</a>
+          <span>一次买断 · 永久可用</span>
+        </div>
       </div>
-      <ul class="shots">
-        <li><figure><img src="assets/shot-confirm.jpg" width="720" height="1600" alt="待确认卡：标题待确认 4 笔，四行草稿可逐条确认，缺分类的行标红"><figcaption>待确认卡：四条草稿汇在一处，缺分类标红</figcaption></figure></li>
-        <li><figure><img src="assets/shot-batch.jpg" width="720" height="1600" alt="批量选择态：顶栏写着已选 116 笔，底栏汇总金额与已排除笔数，动作按钮有打标签、改分类、报销、不计入、删除、改日期、改备注、移至账本"><figcaption>已入账的账还能批量补标、改分类</figcaption></figure></li>
-      </ul>
     </div>
   </section>
 
-  <!-- 04 AI 提取 -->
-  <section class="pad alt" id="ai">
-    <div class="wrap split">
-      <div>
-        <div class="sh reveal"><span class="no">04</span><h2>AI 提取</h2><span class="tag">可选，默认全关</span></div>
-        <p class="sub">不配任何服务商，前面几章照样能用。开了只是让你少改几项，不开也不会把账扔掉。</p>
-        <dl class="rows reveal">
-          <div class="row"><dt>开了有什么不同</dt><dd>规则认不出的那一步交给 AI，金额、分类、日期、备注一次补全，你要改的更少。</dd></div>
-          <div class="row"><dt>什么时候找它</dt><dd>开关按入口分：语音、识图、塔莉速记、通知。开着且<b>缺金额或缺分类</b>才叫 AI，日期不触发；进了 AI 的那一笔以 AI 为准。</dd></div>
-          <div class="row"><dt>你的规则优先</dt><dd>提示词里带着你自己的关键词规则与分类表；命中你的规则就不惊动 AI。</dd></div>
-          <div class="row"><dt>发出去的是什么</dt><dd>截图、语音、通知都<b>先脱敏再外发</b>，AI 看到的是文字，不是原图。</dd></div>
-          <div class="row"><dt>它挂了不影响记账</dt><dd>失败或超时退回规则结果，照常出卡，不会变成「没识别」。</dd></div>
-          <div class="row"><dt>越用越少麻烦</dt><dd>保存过的备注会沉淀成关键词规则，AI 学来的单独标注、可删。</dd></div>
-          <div class="row"><dt>小莉对话</dt><dd>长按 ＋ 右滑，一句话或最多 3 张图变成待确认卡。落库那一步还是留给你。</dd></div>
-        </dl>
-      </div>
-      <ul class="shots stagger">
-        <li><figure><img src="assets/shot-ai-loading.jpg" width="720" height="1600" alt="首页浮层：中间是金色花瓣进度环，下面写着 AI 提取中和 1/1 张"><figcaption>AI 提取时首页给进度浮层，不离开当前页</figcaption></figure></li>
-        <li><figure><img src="assets/shot-auto.jpg" width="720" height="1600" alt="自动记账设置页：自动入口与 AI 提取分组，三个 AI 增强开关默认全关"><figcaption>AI 提取按入口分开，默认全关，规则先用</figcaption></figure></li>
-      </ul>
+  <section class="process" aria-label="记账流程">
+    <div class="shell process-grid">
+      <div class="process-step"><span class="n">01</span><b>送到面前</b><p>六种入口，想怎么记就怎么记。</p></div>
+      <div class="process-step"><span class="n">02</span><b>本机先认</b><p>OCR、语音、关键词规则先跑，不联网也能出草稿。</p></div>
+      <div class="process-step"><span class="n">03</span><b>缺的标红</b><p>认不出的字段留空标红，不猜也不丢。</p></div>
+      <div class="process-step"><span class="n">04</span><b>你点存入</b><p>确认之后才进账本、才参与统计。</p></div>
     </div>
   </section>
 
-  <!-- 05 周期与预算 -->
-  <section class="pad" id="auto">
-    <div class="wrap split">
-      <div>
-        <div class="sh reveal"><span class="no">05</span><h2>周期、分期与预算</h2><span class="tag">唯一会自己生成的账</span></div>
-        <p class="sub">这几类是你提前安排好的，到点就生成；其余一律先等确认。</p>
-        <dl class="rows reveal">
-          <div class="row"><dt>周期记账</dt><dd>房租、订阅、工资按执行日自动生成。错过的期数不静默补：页顶出现「检测到 N 笔待补账单」，按「全部补记」才入账。</dd></div>
-          <div class="row"><dt>分期</dt><dd>一笔大额拆成多期，<b>末期自动吃掉分币尾差</b>，合计恒等于总额。</dd></div>
-          <div class="row"><dt>房贷</dt><dd>LPR±BP、等额本息与等额本金。利率可改，金额、期数与首期入账日锁死。</dd></div>
-          <div class="row"><dt>预算</dt><dd>按月或按年设总额，也能细到分类；阈值默认 80%，可自动续期，往期看「预算历史」。</dd></div>
-          <div class="row"><dt>到期提醒</dt><dd>当日未记账、周期到期、分期到期、执行失败，四类各自可关，只承诺今天之内。</dd></div>
-        </dl>
+  <section class="section" id="ways">
+    <div class="shell">
+      <div class="section-head reveal">
+        <span class="section-rule" aria-hidden="true"></span>
+        <h2>六种记法，最后都汇成一张确认卡</h2>
+        <p class="section-lead">每种入口只管一个场景；识别结果都先变成草稿，等你确认才落账。</p>
       </div>
-      <ul class="shots stagger">
-        <li><figure><img src="assets/shot-recurring.jpg" width="720" height="1600" alt="周期记账页：健身月卡 168 每月 1 日、视频会员 25 每月 3 日、物业费 320 每月 5 日、工资 15,600 每月 15 日、猫粮 189 每月 20 日，每行带明细、补记、编辑三个按钮"><figcaption>周期记账：每行都写着执行日与下次日期</figcaption></figure></li>
-        <li><figure><img src="assets/shot-installment.jpg" width="720" height="1600" alt="房贷明细：30 / 360 期，本期应还 5,683.07、剩余本金 1,189,413.17、下期本金 2,114.83，下面是每期到期日、本金、利息、金额与已入账状态"><figcaption>房贷：本金与利息逐期摊开</figcaption></figure></li>
-      </ul>
+      <div class="ways-visual">
+        <div class="pie-wrap reveal">
+          <div class="pie" aria-label="六种记账入口：手打、语音、识图、分享、通知、问小莉">
+            <svg viewBox="0 0 400 400" role="img" aria-hidden="true">
+              <g class="petal" tabindex="0" data-tip="手打 · 4×4 键盘｜点 ＋，输金额，选分类。支持 38+12 这类算式，按保存就是等号，备注、日期、凭证图都在同一页。">
+                <path d="M114.6 32.5 A188 188 0 0 1 285.4 32.5 L235.4 130.5 A78 78 0 0 0 164.6 130.5 Z"/>
+                <text x="200" y="62">手打</text><text class="em" x="200" y="76">4×4 键盘</text><text class="hint" x="200" y="90">点＋输金额</text></g>
+              <g class="petal" tabindex="0" data-tip="语音 · 说一句｜长按 ＋ 上滑，按住说完松手；「二十九块八毛五」在本机解析成 29.85。">
+                <path d="M302.4 42.3 A188 188 0 0 1 387.7 190.2 L277.9 195.9 A78 78 0 0 0 242.5 134.6 Z"/>
+                <text x="314" y="128">语音</text><text class="em" x="314" y="142">说一句</text><text class="hint" x="314" y="156">松手出草稿</text></g>
+              <g class="petal" tabindex="0" data-tip="识图 · 支付截图｜长按 ＋ 左滑，从相册挑，一次最多 9 张。端侧 OCR 加本机规则先抽字段，图片不出手机。">
+                <path d="M387.7 209.8 A188 188 0 0 1 302.4 357.7 L242.5 265.4 A78 78 0 0 0 277.9 204.1 Z"/>
+                <text x="314" y="260">识图</text><text class="em" x="314" y="274">支付截图</text><text class="hint" x="314" y="288">最多 9 张</text></g>
+              <g class="petal" tabindex="0" data-tip="分享 · 塔莉速记｜相册或文件里选图，系统分享里点「塔莉速记」，回首页走同一张确认卡。">
+                <path d="M285.4 367.5 A188 188 0 0 1 114.6 367.5 L164.6 269.5 A78 78 0 0 0 235.4 269.5 Z"/>
+                <text x="200" y="326">分享</text><text class="em" x="200" y="340">塔莉速记</text><text class="hint" x="200" y="354">分享即识别</text></g>
+              <g class="petal" tabindex="0" data-tip="通知 · 什么都不用做｜照常付款，通知自己进来；按内容认支付成功，推广和汇总不入账。">
+                <path d="M97.6 357.7 A188 188 0 0 1 12.3 209.8 L122.1 204.1 A78 78 0 0 0 157.5 265.4 Z"/>
+                <text x="86" y="260">通知</text><text class="em" x="86" y="274">什么都不用做</text><text class="hint" x="86" y="288">支付才入账</text></g>
+              <g class="petal" tabindex="0" data-tip="问小莉 · 直接说｜长按 ＋ 右滑打开对话，说话、打字、发图都行；小莉给出的账单仍要你点确认。">
+                <path d="M12.3 190.2 A188 188 0 0 1 97.6 42.3 L157.5 134.6 A78 78 0 0 0 122.1 195.9 Z"/>
+                <text x="86" y="128">问小莉</text><text class="em" x="86" y="142">AI 对话</text><text class="hint" x="86" y="156">说完出账单卡</text></g>
+              <text class="pie-core" x="200" y="205">六种记法</text>
+            </svg>
+          </div>
+          <div class="pie-tip" aria-live="polite"><b>六种记法</b><span>悬浮或点一下每个扇区，看看它怎么用。</span></div>
+        </div>
+        <div class="entry-side reveal">
+          <figure class="phone-frame"><img class="zoom" src="assets/shot-entry.jpg" width="720" height="1600" loading="lazy" decoding="async" alt="记账页：分类、金额、备注、标签与数字键盘"></figure>
+          <div class="entry-note">
+            <span>手打也能很快</span>
+            <p>4×4 键盘支持 38+12 算式，日期、备注、标签、图片都在同一页填完。</p>
+          </div>
+        </div>
+      </div>
+      <div class="way-list reveal">
+        <article><b>手打</b><p>点中间的 ＋，选分类、输金额。支持算式，日期、备注、标签、图片同页。</p></article>
+        <article><b>语音</b><p>长按 ＋ 上滑，按住说完松手；本机解析金额、日期和关键词。</p></article>
+        <article><b>识图</b><p>长按 ＋ 左滑，一次最多 9 张；本机 OCR 先认，需要时再走 AI。</p></article>
+        <article><b>分享</b><p>相册或文件分享到「塔莉速记」，回首页进同一张确认卡。</p></article>
+        <article><b>通知</b><p>开启通知抓取，支付成功才进待确认；推广和汇总不入账。</p></article>
+        <article><b>问小莉</b><p>长按 ＋ 右滑，打字、说话、发图都行；小莉给账单卡，仍要确认。</p></article>
+      </div>
     </div>
   </section>
 
-  <!-- 06 看账 -->
-  <section class="pad alt" id="view">
-    <div class="wrap split rev">
-      <div>
-        <div class="sh reveal"><span class="no">06</span><h2>统计、搜索与批量</h2><span class="tag">钱去哪了</span></div>
-        <p class="sub">统计跟着首页选的账本走：切到「全部账本」，看的就是总账。</p>
-        <dl class="rows reveal">
-          <div class="row"><dt>统计</dt><dd>收支总览、预算段、每日与星期分布、分类报表、日报表；点一级看二级小计，点某天可就地补一笔。</dd></div>
-          <div class="row"><dt>区间</dt><dd>月、年、自定义区间随便切。62 天内按日分桶，更久按月，也能手动按周。</dd></div>
-          <div class="row"><dt>搜索</dt><dd>时间、账本、来源、金额区间、排序一起筛；合计算全部命中，列表先列 1000 笔。</dd></div>
-          <div class="row"><dt>批量</dt><dd>长按任意一行进选择态，八个动作：标签、分类、报销、不计入、删除、日期、备注、账本。</dd></div>
-          <div class="row"><dt>标签</dt><dd>跨账本通用：记账页挂标、搜索按任一或同时包含筛、批量补标，另有标签详情页。</dd></div>
-          <div class="row"><dt>回收站</dt><dd>删除是软删，按删除日分组；保留 7 / 30 / 90 天或永不清理，到期才物理删除。</dd></div>
-        </dl>
+  <section class="section confirm-section" id="confirm">
+    <div class="shell">
+      <div class="section-head reveal">
+        <span class="section-rule" aria-hidden="true"></span>
+        <h2>落账前，都要你点一下</h2>
+        <p class="section-lead">识别可以自动，落账不行。机器抓来的每一笔，都先摆成草稿。</p>
       </div>
-      <ul class="shots stagger">
-        <li><figure><img src="assets/shot-stats.jpg" width="720" height="1600" alt="统计页：本月收支总览、本月预算三条进度、每日统计柱状、星期分布与分类报表，顶上可在月、年、区间之间切"><figcaption>统计一页，段段与首页同源</figcaption></figure></li>
-        <li><figure><img src="assets/shot-search.jpg" width="720" height="1600" alt="搜索账单页：筛出来源为导入的 42 笔，合计 3,582.37，已排除 0，每行带着「导入」小标与支付宝备注"><figcaption>按来源筛一把，导入的账单独看</figcaption></figure></li>
-      </ul>
+      <div class="confirm-grid">
+        <figure class="phone-frame confirm-phone reveal"><img class="zoom" src="assets/shot-confirm.jpg" width="720" height="1600" loading="lazy" decoding="async" alt="待确认卡：多来源草稿汇在一处，缺分类的行标红置顶"></figure>
+        <div class="proof-grid reveal">
+          <div class="proof"><span class="n">01</span><b>确认卡是唯一入口</b><p>语音、识图、分享、通知都汇到这张卡，点「存入」才写进账本。</p></div>
+          <div class="proof"><span class="n">02</span><b>缺分类就标红</b><p>勾着缺分类的行时，存入按钮是灰的。宁可你选一次，不替你编一个。</p></div>
+          <div class="proof"><span class="n">03</span><b>中断了也不会丢</b><p>退出、切后台或被系统杀掉，草稿留在这台手机，下次打开继续。</p></div>
+          <div class="proof"><span class="n">04</span><b>通知原文不留档</b><p>解析完就丢，不写数据库、不进日志；只留下识别出的账单字段。</p></div>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- 07 多账本与分类 -->
-  <section class="pad" id="books">
-    <div class="wrap split rev">
-      <div>
-        <div class="sh reveal"><span class="no">07</span><h2>多账本与分类</h2><span class="tag">各记各的，也能合起来看</span></div>
-        <p class="sub">一本日常、一本装修、一本买车：各记各的预算与结算，首页与统计随时切，也能选「全部账本」看总账。</p>
-        <dl class="rows reveal">
-          <div class="row"><dt>账本</dt><dd>新建、改名、换图标、排序、归档、删除都在「我的账本」。每本可出概览：支出合计、分类占比、最近几笔，页底生成结算长图。</dd></div>
-          <div class="row"><dt>默认账本</dt><dd>记账页顶部那枚账本名就是当前落点，长按 ＋ 记的每一笔都进默认那本，除非你当场换一个。</dd></div>
-          <div class="row"><dt>合并视角</dt><dd>首页与统计的账本选择里有「全部账本」，选它就是在算总账，预算仍按各本自己那条走。</dd></div>
-          <div class="row"><dt>分类</dt><dd>全机共用一套两级树，不随账本重复建。一级长按拖动排序，二级在展开的那一排里点。</dd></div>
-          <div class="row"><dt>删分类</dt><dd>还有账单的分类不能直接删，要先选去处：并进另一个分类或留在「其它」，一笔账都不会丢。</dd></div>
-          <div class="row"><dt>收入与支出分开</dt><dd>分类树分支出 25 组、收入 6 组两页，各自排序，工资与报销不会混进支出里。</dd></div>
-        </dl>
+  <section class="section" id="ai">
+    <div class="shell">
+      <div class="section-head reveal">
+        <span class="section-rule" aria-hidden="true"></span>
+        <h2>AI 是增强，不是前提</h2>
+        <p class="section-lead">不配服务商，六种记法照样能用；开了只是让你少改几项。</p>
       </div>
-      <ul class="shots stagger">
-        <li><figure><img src="assets/shot-ledgers.jpg" width="720" height="1600" alt="我的账本页：日常账本 213,525.67 标着默认，装修 111,472.27、买车 119,100.84、旅行 3,172.00、家庭共用 14,797.55，每本写着笔数与最近一笔，下面是概览、编辑、结算、删除四个按钮"><figcaption>五本账并列，各写各的合计与笔数</figcaption></figure></li>
-        <li><figure><img src="assets/shot-categories.jpg" width="720" height="1600" alt="分类管理页：支出 25 与收入 6 两页切换，列表里宠物 12 笔、旅行 11 笔、三餐 472 笔、交通 203 笔，每行可展开二级"><figcaption>两级分类树，行尾直接写着用了多少笔</figcaption></figure></li>
-      </ul>
+      <div class="split">
+        <div class="ai-steps reveal">
+          <div><span>01</span><b>本机规则先跑</b><p>OCR、语音转写、关键词规则先认，命中就不叫 AI。</p></div>
+          <div><span>02</span><b>缺字段才找 AI</b><p>缺金额或缺分类时才调用，脱敏后只发文字，不发原图。</p></div>
+          <div><span>03</span><b>失败退回规则</b><p>超时或报错，照常出草稿，不会变成「没识别」。</p></div>
+          <div><span>04</span><b>默认全关</b><p>开关按入口拆开；没配服务商时保持关闭。</p></div>
+        </div>
+        <figure class="phone-frame ai-phone reveal"><img class="zoom" src="assets/shot-ai-loading.jpg" width="720" height="1600" loading="lazy" decoding="async" alt="AI 提取时的首页进度浮层"></figure>
+      </div>
     </div>
   </section>
 
-  <!-- 08 数字口径 -->
-  <section class="pad alt" id="marks">
-    <div class="wrap split">
-      <div>
-      <div class="sh reveal"><span class="no">08</span><h2>每个数字怎么算</h2><span class="tag">口径写在 App 里</span></div>
-      <p class="sub">同一笔可以同时带好几枚标记，互不覆盖。界面自己不做加减，数字全由这套规则推导。</p>
-      <ul class="marks stagger">
-        <li><i></i><b>未报销</b>照常计入支出合计。</li>
-        <li><i class="brand"></i><b>已报销</b>不再计入支出合计；统计页可临时「剔除未报销」。</li>
-        <li><i class="brand"></i><b>退款</b>关联原单按负数冲抵它所在分类；没关联只进列表与笔数。</li>
-        <li><i class="slate"></i><b>不计入收支</b>整笔剔除，汇成「已排除 N 笔」，仍在列表里。</li>
-        <li><i></i><b>周期 / 分期</b>只算已经生成的账单，未来期次不进数字。</li>
-        <li><i class="exp"></i><b>导入</b>与手打的账同口径，来源只决定能不能按来源筛到。</li>
-        <li><i class="dim"></i><b>每月起始日</b>可设 1 到 28 号，首页、统计、预算、日报表共用。</li>
-        <li><i class="dim"></i><b>回收站里的账</b>不参与统计，直到被恢复。</li>
-      </ul>
+  <section class="section alt" id="ledger">
+    <div class="shell">
+      <div class="section-head reveal">
+        <span class="section-rule" aria-hidden="true"></span>
+        <h2>一本账，装下日常和远方</h2>
+        <p class="section-lead">日常、装修、买车、旅行各记各的；也能切到全部账本看总账。</p>
       </div>
-      <ul class="shots">
-        <li><figure><img src="assets/shot-budget.jpg" width="720" height="1600" alt="预算管理页：本月总额预算 15,000 已用 69%，日均 493.71、还剩 9 天；分类预算三餐 74%、交通 42%、零食 37%，底部有预算历史入口"><figcaption>预算按各本自己的口径算，不跟着总账混</figcaption></figure></li>
-      </ul>
+      <div class="ledger-grid">
+        <div class="ledger-list reveal">
+          <div class="ledger-item">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg></div>
+            <div><b>多账本</b><p>每本自己的预算、分类和结算；首页与统计随时切，也能选「全部账本」看总账。</p></div>
+          </div>
+          <div class="ledger-item">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M7 15l4-5 3 3 4-6"/></svg></div>
+            <div><b>统计与搜索</b><p>月、年、自定义区间；预算段、趋势、星期分布、分类报表。搜索按时间、账本、分类、来源、金额和标签筛。</p></div>
+          </div>
+          <div class="ledger-item">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/></svg></div>
+            <div><b>周期、分期与预算</b><p>房租订阅按计划生成；房贷支持等额本息和等额本金；分期末期自动处理尾差；预算按总额或分类。</p></div>
+          </div>
+        </div>
+        <div class="ledger-phones reveal">
+          <figure><img class="zoom" src="assets/shot-ledgers.jpg" width="720" height="1600" loading="lazy" decoding="async" alt="我的账本：日常、装修、买车、旅行多本账并列"></figure>
+          <figure><img class="zoom" src="assets/shot-stats.jpg" width="720" height="1600" loading="lazy" decoding="async" alt="统计页：收支、预算、趋势和分类报表"></figure>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- 09 数据与权限 -->
-  <section class="pad" id="data">
-    <div class="wrap">
-      <div class="sh reveal"><span class="no">09</span><h2>数据与权限</h2><span class="tag">没有账号，也没有服务器</span></div>
-      <div class="perm block reveal" aria-label="申请的权限">
-        <span class="chip">网络</span>
-        <span class="chip">麦克风</span>
-        <span class="chip">通知</span>
-        <span class="chip">悬浮窗</span>
-        <span class="chip">通知使用权</span>
+  <section class="section" id="privacy">
+    <div class="shell">
+      <div class="section-head reveal">
+        <span class="section-rule" aria-hidden="true"></span>
+        <h2>数据只在你手里</h2>
+        <p class="section-lead">没有账号，没有服务端，账单、凭证、预算都在这台手机。</p>
       </div>
-      <div class="split top reveal">
-        <dl class="rows">
-          <div class="row"><dt>都在本机</dt><dd>账单、凭证图、偏好全存在这台手机的数据库里，App 没有账号体系。</dd></div>
-          <div class="row"><dt>换手机</dt><dd>导一个 <code>.tally</code> 加密包（ZIP + AES-256）出去，新机上恢复，可不含图片。</dd></div>
-          <div class="row"><dt>表格</dt><dd>14 列 CSV / XLSX，导出去的文件能原样导回，标记与图片引用都在列里。</dd></div>
-           <div class="row"><dt>导入</dt><dd>自己的模板、钱迹、咔皮、支付宝账单。重复行在预览阶段就说破，默认跳过。</dd></div>
-          <div class="row"><dt>快照</dt><dd>WebDAV 只做手动快照，不做云同步，服务器是你自己的。</dd></div>
-          <div class="row"><dt>出问题了</dt><dd>导出诊断包：版本、机型、表行数、日志尾巴，<b>不含</b>金额、备注、分类名与 API Key。</dd></div>
-          <div class="row"><dt>自动记账的授权</dt><dd>权限与检查页把通知使用权、悬浮窗、电池优化、自启动的真实状态列出来，点一行跳到该开的开关。</dd></div>
-          <div class="row"><dt>备份这条路</dt><dd>导出、打包、校验、完成四步写在页顶，恢复先校验后替换，校验不过就不动现有数据。</dd></div>
-        </dl>
-        <ul class="shots stagger">
-          <li><figure><img src="assets/shot-backup.jpg" width="720" height="1600" alt="备份与同步页：顶部导出、打包、校验、完成四步进度，下面是导出本地数据库备份与从备份包恢复"><figcaption>备份四步：导出、打包、校验、完成</figcaption></figure></li>
+      <div class="split">
+        <div class="reveal">
+          <div class="privacy-list">
+          <div class="privacy-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><div><b>本机存储</b><p>数据库在手机里，不登录、不上传；没有账号体系。</p></div></div>
+          <div class="privacy-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.4 8-8 9-4.6-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg><div><b>加密备份</b><p><code>.tally</code> 包换机，ZIP + AES-256；可以选择不含图片。</p></div></div>
+          <div class="privacy-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg><div><b>表格自由</b><p>14 列 CSV / XLSX 导出，能原样导回；支付宝、钱迹、咔皮和自有模板都能导入。</p></div></div>
+          <div class="privacy-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg><div><b>手动快照</b><p>WebDAV 只做手动备份，不做云同步；服务器是你自己的。</p></div></div>
+          <div class="privacy-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 9v4M12 16h.01"/></svg><div><b>诊断包</b><p>只有版本、机型、表行数和日志尾巴；不含金额、备注、分类名和 API Key。</p></div></div>
+          </div>
+          <div class="perm-chips" aria-label="权限">
+            <span>网络：仅 AI / WebDAV / 检查更新</span>
+            <span>麦克风</span>
+            <span>通知</span>
+            <span>悬浮窗</span>
+            <span>通知使用权</span>
+          </div>
+        </div>
+        <figure class="phone-frame privacy-phone reveal"><img class="zoom" src="assets/shot-backup.jpg" width="720" height="1600" loading="lazy" decoding="async" alt="备份与同步页：导出、打包、校验、完成"></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section pro-section" id="pro">
+    <div class="shell">
+      <div class="section-head center reveal">
+        <span class="section-rule center" aria-hidden="true"></span>
+        <h2>买断一次，之后都是你的</h2>
+      </div>
+      <div class="promo-banner reveal promo-only">
+        <span class="promo-live"><i></i> 限时首发</span>
+        <b>Pro 限时价 ¥9.9</b>
+        <span class="promo-was">2027.01.01 后恢复 <s>¥39.9</s></span>
+        <span class="promo-clock">优惠剩 <span class="countdown-days">27</span> 天</span>
+      </div>
+      <div class="pricing reveal">
+        <article class="plan free-plan">
+          <div class="plan-top"><h3>免费版</h3><span class="plan-price">¥0</span></div>
+          <div class="plan-pill-row"><span class="plan-pill plan-pill-muted">免费使用</span></div>
+          <p class="plan-desc">核心记账完整保留</p>
+          <ul class="plan-list">
+            <li><span>账本</span><b>3 个</b></li>
+            <li><span>主题皮肤</span><b>3 套</b></li>
+            <li><span>周期记账</span><b>3 个</b></li>
+            <li><span>分期管理</span><b>3 个</b></li>
+            <li><span>通知自动记账</span><b>—</b></li>
+            <li><span>AI 提取</span><b>—</b></li>
+            <li><span>新功能抢先体验</span><b>—</b></li>
+            <li><span>本地记账核心</span><b>完整</b></li>
+          </ul>
+          <a class="btn btn-outline" href="https://tally.guohang.asia/download-apk">下载 App</a>
+        </article>
+        <article class="plan pro-plan">
+          <div class="plan-top">
+            <h3>Tally Pro</h3>
+            <div class="plan-price-line">
+              <span class="plan-price promo-only">¥9.9</span>
+              <s class="plan-was promo-only">¥39.9</s>
+              <span class="plan-price regular-only">¥39.9</span>
+            </div>
+          </div>
+          <div class="plan-pill-row">
+            <span class="plan-pill promo-only">限时首发 · <span class="countdown-days">27</span> 天后恢复 ¥39.9</span>
+            <span class="plan-pill regular-only">一次买断</span>
+          </div>
+          <p class="plan-desc">一次买断 · 永久可用</p>
+          <ul class="plan-list">
+            <li><span>账本</span><b>不限</b></li>
+            <li><span>主题皮肤</span><b>全部</b></li>
+            <li><span>周期记账</span><b>不限</b></li>
+            <li><span>分期管理</span><b>不限</b></li>
+            <li><span>通知自动记账</span><b>支持</b></li>
+            <li><span>AI 提取</span><b>支持</b></li>
+            <li><span>新功能抢先体验</span><b>优先</b></li>
+            <li><span>本地记账核心</span><b>完整</b></li>
+          </ul>
+          <a class="btn btn-gold" href="https://afdian.com/item/6bccce9aefee11f1ba18525400c8052f" target="_blank" rel="noopener">购买激活码</a>
+        </article>
+      </div>
+      <div class="activation reveal">
+        <div><span>01</span><b>购买</b><p>购买 Pro 激活码</p></div>
+        <div><span>02</span><b>收码</b><p>激活码自动送达</p></div>
+        <div><span>03</span><b>激活</b><p>设置 → 塔莉 Pro → 填入</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="download">
+    <div class="shell">
+      <div class="download-card reveal">
+        <div>
+          <h2>下载塔莉，开始记第一笔</h2>
+          <p>一个 APK，浏览器下载后直接安装。</p>
+          <div class="download-actions">
+            <a class="btn btn-paper btn-lg" href="https://tally.guohang.asia/download-apk">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              下载 APK
+            </a>
+            <a class="btn btn-ghost-light btn-lg" href="https://afdian.com/item/6bccce9aefee11f1ba18525400c8052f" target="_blank" rel="noopener">购买激活码</a>
+          </div>
+        </div>
+        <ul class="download-meta">
+          <li><b>系统</b><span>Android 9（API 28）及以上</span></li>
+          <li><b>架构</b><span>arm64-v8a</span></li>
         </ul>
       </div>
-    </div>
-  </section>
-
-  <!-- 10 桌面与外观 -->
-  <section class="pad alt" id="desktop">
-    <div class="wrap split">
-      <div>
-        <div class="sh reveal"><span class="no">10</span><h2>桌面与外观</h2><span class="tag">不打开 App 也能看数</span></div>
-        <p class="sub">组件只读，点哪儿就进 App 对应的页；取不到数时显示「—」并标「未更新」，不会拿 ¥0.00 冒充。</p>
-        <dl class="rows reveal">
-          <div class="row"><dt>桌面组件</dt><dd>八枚：近七日、收支速览小 / 四格、快速记账小 / 八格、预算环、消费节奏、记账连续记录。</dd></div>
-          <div class="row"><dt>长按图标</dt><dd>两条快捷方式：记一笔、查看统计。</dd></div>
-          <div class="row"><dt>主题</dt><dd>十套纯色皮肤，浅色与深色各配平过一遍，可跟随系统夜间模式自动换档。换皮肤只换纸面、字色和主操作色，支出红、收入绿、小莉金不跟着变。</dd></div>
-          <div class="row"><dt>金额显示</dt><dd>货币符号、千分位各一行；账单时间可以精确到分钟。</dd></div>
-          <div class="row"><dt>秒开模式</dt><dd>打开应用直接落在记账页，保存一笔就回首页。</dd></div>
-          <div class="row"><dt>分享长图</dt><dd>把当前这一段画成竖长图，可一键脱敏，直接分享或存 Download/Tally。</dd></div>
-        </dl>
-      </div>
-      <ul class="shots stagger">
-        <li><figure><img src="assets/shot-widgets.jpg" width="720" height="1600" alt="桌面小组件：近七日、收支速览、快速记账、预算环等只读组件"><figcaption>桌面 8 枚只读组件</figcaption></figure></li>
-        <li><figure><img src="assets/shot-widgets-2.jpg" width="720" height="1600" alt="桌面小组件第二组：消费节奏、本月预算、记账连续记录"><figcaption>长按图标另有两条快捷方式</figcaption></figure></li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- 11 下载 -->
-  <section class="pad" id="get">
-    <div class="wrap">
-      <div class="get">
-        <div class="sh"><span class="no">11</span><h2>下载</h2><span class="tag">没有商店，源码公开</span></div>
-        <p class="sub">只有一个 APK，浏览器下完直接装。</p>
-        <div class="req">
-          <div><b>架构</b> 只含 arm64-v8a，2018 年后的主流机型都是它</div>
-          <div><b>系统</b> Android 9（API 28）及以上</div>
-          <div><b>装不上</b> 32 位老机器与 x86 模拟器</div>
-          <div><b>怎么装</b> 浏览器下好直接装，第一次允许「安装未知应用」</div>
-          <div><b>从旧版升级</b> 先导出 .tally 备份，卸载旧版后再装新包并恢复</div>
-          <div><b>下载入口</b> 这个地址永远给当前版本，发新版不用换链接</div>
-        </div>
-        <div class="cta">
-          <a class="btn solid" href="https://tally.guohang.asia/download-apk">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-            下载 APK
-          </a>
-          <a class="btn ghost" href="https://github.com/guohangbk/tally-app/releases">历史版本</a>
-          <a class="btn ghost" href="guide.html">使用指南</a>
-        </div>
-        <p class="note">服务器只留当前那一个安装包，旧版本号访问不到；要回看历史版本去 Release 页。官方包使用私有发布签名，校验方式见 Release 说明。</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 12 不做什么 -->
-  <section class="pad alt" id="bounds">
-    <div class="wrap">
-      <div class="sh reveal"><span class="no">12</span><h2>不做什么</h2><span class="tag">边界写死</span></div>
-      <p class="sub">这些不是没做完，是不做。</p>
-      <ul class="bound stagger">
-        <li><b>账号与云同步</b>不做注册、不做多端合并，数据不出这台手机。</li>
-        <li><b>账户与资产</b>不做银行卡余额、转账、投资与多币种，只记收支。</li>
-        <li><b>系统已有的事</b>应用锁、通知中心不在 App 里再做第二套。</li>
-        <li><b>iOS 与商店上架</b>只有 Android，只有这个下载入口。</li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- 13 文档 -->
-  <section class="pad" id="docs">
-    <div class="wrap">
-      <div class="sh reveal"><span class="no">13</span><h2>文档</h2><span class="tag">对外只有一份当前口径</span></div>
-      <p class="sub">需求、设计、库结构与隐私说明都在公开仓，历史版本靠 tag 取回。</p>
-      <div class="docs stagger">
-        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/docs/release/需求规格说明书.md"><b>需求与验收标准</b><span>功能清单、边界与判据</span></a>
-        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/docs/release/详细设计说明书.md"><b>详细设计</b><span>逐功能的处理逻辑与边界</span></a>
-        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/docs/release/数据库设计文档.md"><b>数据库设计</b><span>表结构、索引与统计口径</span></a>
-        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/docs/release/界面与交互规范.md"><b>界面与交互规范</b><span>设计语言与组件判据</span></a>
-        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/docs/release/设计决策.md"><b>设计决策</b><span>为什么这么设计、否决过什么</span></a>
-        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/PRIVACY.md"><b>隐私说明</b><span>权限、AI 发什么、备份含什么</span></a>
-      </div>
-      <p class="note" style="margin-top:16px">许可：<a href="https://github.com/guohangbk/tally-app/blob/HEAD/LICENSE">BUSL-1.1</a>，源码可读、可改、可自行构建、可个人自用，不得作为商业产品或服务的替代品提供给第三方。</p>
+      <p class="download-note">早期签名版升级：先导出 <code>.tally</code> 备份，卸载旧版后再装新包。</p>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap">
-    <span>Tally 塔莉 · 小莉帮你管好每一笔收支</span>
-    <span style="margin-left:auto">
-      <a href="https://github.com/guohangbk/tally-app">GitHub</a> /
-      <a href="https://github.com/guohangbk/tally-app/releases">Releases</a> /
-      <a href="mailto:guohangbk@gmail.com">反馈</a>
-    </span>
+  <div class="shell">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-brand">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#C3923F" stroke-width="1.6" stroke-linejoin="round"><path d="M12 12c0-3.4 1.1-5.3 3.3-5.7 1.9-.3 3 1 3 2.7 0 2-1.6 3-3.6 3.1"/><path d="M12 12c-3.4 0-5.3-1.1-5.7-3.3-.3-1.9 1-3 2.7-3 2 0 3 1.6 3.1 3.6"/><path d="M12 12c0 3.4-1.1 5.3-3.3 5.7-1.9.3-3-1-3-2.7 0-2 1.6-1.6 3.6-3.1"/><path d="M12 12c3.4 0 5.3 1.1 5.7 3.3.3 1.9 1 3-2.7 3-2 0-3-1.6-3.1-3.6"/></g></svg>
+          Tally 塔莉
+        </div>
+        <p style="font-size:12px;color:var(--ink-3);margin-top:6px">小莉帮你管好每一笔收支</p>
+      </div>
+      <div class="footer-links">
+        <a href="guide.html">使用指南</a>
+        <a href="https://github.com/guohangbk/tally-app">GitHub</a>
+        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/PRIVACY.md">隐私</a>
+        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/LICENSE">许可</a>
+        <a href="mailto:guohangbk@gmail.com">反馈</a>
+      </div>
+      <div class="footer-docs">
+        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/docs/release/需求规格说明书.md">需求规格</a>
+        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/docs/release/详细设计说明书.md">详细设计</a>
+        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/docs/release/数据库设计文档.md">数据库设计</a>
+        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/docs/release/设计决策.md">设计决策</a>
+        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/PRIVACY.md">隐私说明</a>
+        <a href="https://github.com/guohangbk/tally-app/blob/HEAD/LICENSE">BUSL-1.1</a>
+      </div>
+    </div>
   </div>
 </footer>
-<div class="lightbox" role="dialog" aria-modal="true" aria-label="查看大图"><img alt=""></div>
+
+<div class="mobile-bar" id="mobileBar">
+  <a class="btn btn-line" href="https://tally.guohang.asia/download-apk">下载 APK</a>
+  <a class="btn btn-gold" href="#pro">Pro 买断</a>
+</div>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="查看大图"><img alt=""></div>
+
 <script>
 (() => {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const tip = document.querySelector('.pie-tip');
-  const tipTitle = tip.querySelector('b');
-  const tipText = tip.querySelector('span');
+  const root = document.documentElement;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const promoEnd = Date.parse('2027-01-01T00:00:00+08:00');
+  const syncPromo = () => {
+    const left = promoEnd - Date.now();
+    if (left <= 0) {
+      root.classList.add('promo-expired');
+      return;
+    }
+    const days = Math.max(1, Math.ceil(left / 86400000));
+    document.querySelectorAll('.countdown-days').forEach((el) => {
+      el.textContent = String(days);
+    });
+  };
+  syncPromo();
+  setInterval(syncPromo, 60000);
+
+  const themeButton = document.getElementById('themeToggle');
+  const syncThemeButton = () => {
+    if (!themeButton) return;
+    const dark = root.dataset.theme === 'dark';
+    themeButton.textContent = dark ? '日间' : '夜间';
+    themeButton.setAttribute('aria-label', dark ? '切换到日间模式' : '切换到夜间模式');
+  };
+  syncThemeButton();
+  themeButton?.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('tally-theme', root.dataset.theme); } catch {}
+    syncThemeButton();
+  });
+
+  const head = document.getElementById('siteHead');
+  const onScroll = () => head.classList.toggle('scrolled', window.scrollY > 24);
+  onScroll();
+  addEventListener('scroll', onScroll, { passive: true });
+
+  const tipTitle = document.querySelector('.pie-tip b');
+  const tipText = document.querySelector('.pie-tip span');
   const petals = document.querySelectorAll('.petal');
-  const show = (petal) => {
+  const showTip = (petal) => {
     const [title, ...text] = (petal.dataset.tip || '').split('｜');
     tipTitle.textContent = title;
     tipText.textContent = text.join('｜');
-    tip.classList.add('on');
   };
-  const hide = () => tip.classList.remove('on');
   petals.forEach((petal) => {
-    petal.addEventListener('mouseenter', () => show(petal));
-    petal.addEventListener('focus', () => show(petal));
-    petal.addEventListener('mouseleave', hide);
-    petal.addEventListener('blur', hide);
+    petal.addEventListener('mouseenter', () => showTip(petal));
+    petal.addEventListener('focus', () => showTip(petal));
     petal.addEventListener('click', (event) => {
       event.preventDefault();
-      show(petal);
+      showTip(petal);
     });
   });
 
-  const lightbox = document.querySelector('.lightbox');
+  const lightbox = document.getElementById('lightbox');
   const lightboxImg = lightbox.querySelector('img');
-  document.querySelectorAll('.shots img, .stage img').forEach((img) => {
+  document.querySelectorAll('img.zoom').forEach((img) => {
     img.addEventListener('click', () => {
       lightboxImg.src = img.src;
       lightboxImg.alt = img.alt;
       lightbox.classList.add('on');
+      document.body.classList.add('lock');
     });
   });
-  lightbox.addEventListener('click', () => lightbox.classList.remove('on'));
+  const closeLightbox = () => {
+    lightbox.classList.remove('on');
+    document.body.classList.remove('lock');
+  };
+  lightbox.addEventListener('click', closeLightbox);
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') lightbox.classList.remove('on');
+    if (event.key === 'Escape') closeLightbox();
   });
 
-  const targets = document.querySelectorAll('.reveal, .stagger');
-  if (reduced || !('IntersectionObserver' in window)) {
+  const mobileBar = document.getElementById('mobileBar');
+  const hero = document.querySelector('.hero');
+  if (mobileBar && hero && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([entry]) => {
+      mobileBar.classList.toggle('show', !entry.isIntersecting);
+    }, { threshold: 0.02 }).observe(hero);
+  } else {
+    mobileBar?.classList.add('show');
+  }
+
+  const targets = document.querySelectorAll('.reveal');
+  if (reduceMotion || !('IntersectionObserver' in window)) {
     targets.forEach((el) => el.classList.add('on'));
     return;
   }
-  let first = true;
   const io = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting || entry.target.classList.contains('on')) return;
-      const delay = first ? 60 : 0;
-      first = false;
-      setTimeout(() => entry.target.classList.add('on'), delay);
+      entry.target.classList.add('on');
       io.unobserve(entry.target);
     });
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
   targets.forEach((el) => io.observe(el));
+})();
+</script>
+<script>
+/* 站点埋点：只上报服务端看不见的四个事件——pro / buy / dl / guide。
+   落 nginx 的 /hit，写进 hits.log；不用 cookie、不接第三方统计、不带任何用户输入。 */
+(() => {
+  const send = (ev) => {
+    const url = '/hit?ev=' + ev;
+    try {
+      if (!navigator.sendBeacon(url)) new Image().src = url;
+    } catch {
+      new Image().src = url;
+    }
+  };
+  document.addEventListener('pointerdown', (event) => {
+    const link = event.target.closest ? event.target.closest('a[href]') : null;
+    if (!link) return;
+    const href = link.getAttribute('href') || '';
+    if (href.indexOf('download-apk') > -1) send('dl');
+    else if (href.indexOf('afdian.com') > -1) send('buy');
+    else if (href === 'guide.html') send('guide');
+  }, true);
+  const pro = document.getElementById('pro');
+  if (pro && 'IntersectionObserver' in window) {
+    const seen = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      send('pro');
+      seen.disconnect();
+    }, { threshold: 0.3 });
+    seen.observe(pro);
+  }
 })();
 </script>
 </body>

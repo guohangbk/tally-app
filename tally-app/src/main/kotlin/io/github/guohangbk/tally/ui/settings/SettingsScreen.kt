@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.guohangbk.tally.di.rememberAppGraph
+import io.github.guohangbk.tally.domain.license.EntitlementTier
 import io.github.guohangbk.tally.ui.common.tallyViewModel
 import io.github.guohangbk.tally.ui.design.InlineIcon
 import io.github.guohangbk.tally.ui.design.TagTone
@@ -54,9 +55,6 @@ import io.github.guohangbk.tally.ui.design.TallyType
 import io.github.guohangbk.tally.ui.design.TallyToastEffects
 import io.github.guohangbk.tally.ui.design.tallyColors
 import io.github.guohangbk.tally.ui.shell.TallyTopBar
-
-/** 项目主页：公开仓里有源码、发行包与文档入口，App 里只留这一个出口，不再重复一遍链接。 */
-private const val PROJECT_HOME = "https://github.com/guohangbk/tally-app"
 
 /**
  * 版本号取 APK 自己的，**不在这里手写一份**——手写的那份一定会被忘掉：
@@ -92,7 +90,7 @@ private fun openInBrowser(context: Context, url: String) {
 }
 
 /**
- * P20 设置与关于：功能开关 / 小莉 / 外观 / 数据 / 恢复默认 / 关于。
+ * P20 设置与关于：功能开关 / 小莉与自动记账 / 外观 / 数据 / 关于。
  * 每次改动立刻写 DataStore 或 app_setting，界面状态回流自 settings Flow，因此重启后保持。
  */
 @Composable
@@ -118,6 +116,8 @@ fun SettingsScreen(
     onOpenTheme: () -> Unit,
     /** 使用指南：把「怎么操作」和「按什么口径算」收在同一页，统计页右上角不再挂口径入口。 */
     onOpenGuide: () -> Unit,
+    /** 塔莉 Pro：权益说明、购买入口与离线激活码。 */
+    onOpenPro: () -> Unit = {},
     /** 许可与依赖：BUSL-1.1 是源码可用许可，不是开源，页上把这两个词分清楚。 */
     onOpenLicense: () -> Unit,
 ) {
@@ -243,7 +243,7 @@ fun SettingsScreen(
                 // 标签是全局的，不挂在某一本账下面；入口放这里，不占抽屉「管理」那一排高频对象。
                 SettingsNavRow(
                     title = "标签",
-                    subtitle = "跨账本通用，点胶囊出操作，长按拖动排序",
+                    subtitle = "跨账本通用，长按拖动排序",
                     iconKey = "tag",
                     onClick = onOpenTags,
                 )
@@ -257,9 +257,8 @@ fun SettingsScreen(
                 )
             }
 
-            // AI 分组：只有开启后才点亮金色；＋ 右臂那三个字常驻，但没开时只是去设置的路口。
-            // 自动记账挂在这里而不是单独成组：它增强的是 AI 认账那一步，服务商没配好就没有意义。
-            SettingsSection(title = "小莉（AI）", gold = assistantOn) {
+            // 小莉与自动记账放在同一组：AI 提取既服务对话，也服务通知、识图与语音的自动入账。
+            SettingsSection(title = "小莉与自动记账", gold = assistantOn) {
                 SettingsSwitchRow(
                     checked = assistantOn,
                     onCheckedChange = viewModel::setAssistantEnabled,
@@ -279,7 +278,7 @@ fun SettingsScreen(
                     title = "自动记账",
                     // 这一页以后还装通知记账这类开关，副标题只讲「机器记账这一块」，
                     // 不列举当前那几项，免得每加一个开关就要回来改一次。
-                    subtitle = "AI 提取与各种自动入口",
+                    subtitle = "通知抓取与 AI 提取",
                     iconKey = "spark",
                     onClick = onOpenAutoBooking,
                 )
@@ -288,7 +287,7 @@ fun SettingsScreen(
             SettingsSection(title = "提醒") {
                 SettingsNavRow(
                     title = "提醒与通知",
-                    subtitle = "没记账、周期到期、分期到期、执行失败都会提醒",
+                    subtitle = "未记账、周期、分期与失败提醒",
                     iconKey = "clock",
                     onClick = onOpenNotifications,
                 )
@@ -298,7 +297,7 @@ fun SettingsScreen(
             SettingsSection(title = "数据") {
                 SettingsNavRow(
                     title = "导入账单",
-                    subtitle = "模板、钱迹、咔皮、支付宝，选文件后预览与对账",
+                    subtitle = "模板、钱迹、咔皮、支付宝",
                     iconKey = "import",
                     onClick = onOpenImport,
                 )
@@ -312,7 +311,7 @@ fun SettingsScreen(
                 SettingsDivider()
                 SettingsNavRow(
                     title = "备份与同步",
-                    subtitle = ".tally 加密备份、恢复与 WebDAV 手动快照",
+                    subtitle = ".tally 备份、恢复与 WebDAV 快照",
                     iconKey = "cloud",
                     onClick = onOpenBackup,
                 )
@@ -325,18 +324,17 @@ fun SettingsScreen(
                 )
             }
 
-            SettingsSection(title = "恢复默认") {
-                TallyListRow(
-                    title = "恢复默认偏好",
-                    subtitle = "设置重置到出厂默认，不影响账单数据",
-                    iconKey = "warn",
-                    iconSize = 30,
-                    onClick = viewModel::requestResetPreferences,
-                    trailing = { TallyTag(text = "需确认", tone = TagTone.NEUTRAL) },
-                )
-            }
-
             SettingsSection(title = "关于") {
+                SettingsNavRow(
+                    title = "塔莉 Pro",
+                    subtitle = when (state.entitlement.tier) {
+                        EntitlementTier.PRO -> "已激活，买断不订阅"
+                        EntitlementTier.FREE -> "3 个账本，自动记账等权益"
+                    },
+                    iconKey = "spark",
+                    onClick = onOpenPro,
+                )
+                SettingsDivider()
                 VersionRow(
                     version = appVersion(context),
                     enabled = settings.debugMode,
@@ -348,15 +346,8 @@ fun SettingsScreen(
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    title = "项目主页",
-                    subtitle = "https://github.com/guohangbk/tally-app",
-                    iconKey = "link",
-                    onClick = { openInBrowser(context, PROJECT_HOME) },
-                )
-                SettingsDivider()
-                SettingsNavRow(
                     title = "使用指南",
-                    subtitle = "怎么用、从哪儿进，以及每个数字按什么口径算",
+                    subtitle = "功能怎么用、数字按什么口径算",
                     iconKey = "book",
                     onClick = onOpenGuide,
                 )
@@ -372,9 +363,18 @@ fun SettingsScreen(
                 SettingsDivider()
                 SettingsNavRow(
                     title = "许可与依赖",
-                    subtitle = "BUSL-1.1 源码可用许可，附第三方依赖清单",
+                    subtitle = "BUSL-1.1 源码可用，附依赖清单",
                     iconKey = "shield",
                     onClick = onOpenLicense,
+                )
+                SettingsDivider()
+                TallyListRow(
+                    title = "恢复默认偏好",
+                    subtitle = "设置重置到出厂默认，不影响账单数据",
+                    iconKey = "warn",
+                    iconSize = 30,
+                    onClick = viewModel::requestResetPreferences,
+                    trailing = { TallyTag(text = "需确认", tone = TagTone.NEUTRAL) },
                 )
                 SettingsDivider()
                 Text(
@@ -515,7 +515,6 @@ private fun VersionRow(
     }
 }
 
-private const val PRIVACY_NOTE =    "隐私说明：账单、分类、图片与偏好都存在本地。" +
-        "小莉关闭时不会向任何服务发送数据；手动检查更新只查版本号，不带账本内容；密钥不进备份包。"
+private const val PRIVACY_NOTE = "账单、分类、图片与偏好只存在本机；小莉关闭时不会向任何服务发送数据。"
 
 

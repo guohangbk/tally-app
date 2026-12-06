@@ -6,19 +6,28 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -27,11 +36,19 @@ import androidx.lifecycle.viewModelScope
 import io.github.guohangbk.tally.data.notify.NotificationAccess
 import io.github.guohangbk.tally.data.preferences.TallySettings
 import io.github.guohangbk.tally.domain.model.AiStatus
+import io.github.guohangbk.tally.domain.license.ProFeature
 import io.github.guohangbk.tally.di.AppGraph
 import io.github.guohangbk.tally.di.rememberAppGraph
 import io.github.guohangbk.tally.ui.common.tallyViewModel
+import io.github.guohangbk.tally.ui.design.ButtonVariant
+import io.github.guohangbk.tally.ui.design.Hairline
+import io.github.guohangbk.tally.ui.design.InlineIcon
+import io.github.guohangbk.tally.ui.design.TallyButton
+import io.github.guohangbk.tally.ui.design.TallyCard
+import io.github.guohangbk.tally.ui.design.TallyTag
 import io.github.guohangbk.tally.ui.design.TallyToast
 import io.github.guohangbk.tally.ui.design.TallyType
+import io.github.guohangbk.tally.ui.design.TagTone
 import io.github.guohangbk.tally.ui.design.ToastTone
 import io.github.guohangbk.tally.ui.design.tallyColors
 import io.github.guohangbk.tally.ui.shell.TallyTopBar
@@ -54,6 +71,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun AutoBookingSettingsScreen(
     onBack: () -> Unit,
+    onOpenPro: () -> Unit = {},
     onOpenProviderConfig: () -> Unit = {},
     onOpenHealth: () -> Unit = {},
 ) {
@@ -78,6 +96,10 @@ fun AutoBookingSettingsScreen(
     Column(modifier = Modifier.fillMaxSize().background(colors.paper)) {
         TallyTopBar(title = "自动记账", onBack = onBack)
         if (!state.loaded) return@Column
+        if (!state.pro) {
+            AutoBookingProGate(onOpenPro = onOpenPro)
+            return@Column
+        }
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -85,8 +107,6 @@ fun AutoBookingSettingsScreen(
                 .padding(horizontal = 15.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            AutoBookingNotice(assistantOn = state.settings.assistantEnabled, providerReady = state.providerReady)
-
             SettingsSection(title = "自动入口") {
                 SettingsSwitchRow(
                     checked = state.settings.notificationCaptureEnabled && state.notificationOn,
@@ -99,10 +119,7 @@ fun AutoBookingSettingsScreen(
                     checked = state.settings.pendingBadgeEnabled,
                     onCheckedChange = viewModel::setPendingBadge,
                     label = "待确认提醒",
-                    description = when {
-                        state.overlayAllowed -> "抓到就浮一个角标，点它进 App 确认"
-                        else -> "系统显示未授权，角标不出现时点这里开启"
-                    },
+                    description = "有新的待确认时，在屏幕上浮一个数量角标",
                 )
                 SettingsDivider()
                 SettingsNavRow(
@@ -148,18 +165,90 @@ fun AutoBookingSettingsScreen(
     }
 }
 
-/**
- * 四个开关各自的说明已经写清了「这一步会走 AI」，所以顶部只在**开了也不生效**时补一句：
- * 总开关关着、或还没配服务商。其余情况这人话是多余的。
- */
+/** 免费版进入自动记账只留一个干净的 Pro 提示，不渲染一组点了也不生效的灰开关。 */
 @Composable
-private fun AutoBookingNotice(assistantOn: Boolean, providerReady: Boolean) {
-    val text = when {
-        !assistantOn -> "设置里的 AI 开关还关着，这四个开关打开也不会生效"
-        !providerReady -> "还没配服务商，这四个开关打开也不会生效，先去「服务商配置」加一家"
-        else -> return
+private fun AutoBookingProGate(onOpenPro: () -> Unit) {
+    val colors = tallyColors
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(62.dp)
+                    .clip(RoundedCornerShape(19.dp))
+                    .background(colors.glow),
+                contentAlignment = Alignment.Center,
+            ) {
+                InlineIcon(
+                    iconKey = "spark",
+                    contentDescription = null,
+                    size = 28.dp,
+                    tint = colors.onGlow,
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = "自动记账",
+                    style = TallyType.screenTitle.copy(fontSize = 23.sp, lineHeight = 27.sp),
+                    color = colors.ink,
+                )
+                TallyTag(text = "PRO", tone = TagTone.GOLD)
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "让机器先记，落账前你确认",
+                style = TallyType.helper,
+                color = colors.ink3,
+            )
+            Spacer(Modifier.height(22.dp))
+            TallyCard(corner = 18, contentPadding = 0.dp, borderColor = colors.line) {
+                Column {
+                    GateFeature(iconKey = "bell", label = "通知抓取")
+                    Hairline()
+                    GateFeature(iconKey = "spark", label = "AI 提取")
+                }
+            }
+            Spacer(Modifier.height(22.dp))
+            TallyButton(
+                label = "查看 Pro 权益",
+                onClick = onOpenPro,
+                variant = ButtonVariant.BRAND,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
-    Text(text = text, style = TallyType.helper, color = tallyColors.ink3)
+}
+
+@Composable
+private fun GateFeature(iconKey: String, label: String) {
+    val colors = tallyColors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        InlineIcon(
+            iconKey = iconKey,
+            contentDescription = null,
+            size = 17.dp,
+            tint = colors.brand,
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(label, style = TallyType.listTitle, color = colors.ink)
+    }
 }
 
 /** 需要走系统授权才能打开的自动入口。 */
@@ -174,6 +263,8 @@ private data class EntryState(
 
 data class AutoBookingUiState(
     val loaded: Boolean = false,
+    /** 自动记账整块是 Pro；免费版页面只显示权益入口。 */
+    val pro: Boolean = false,
     val settings: TallySettings = TallySettings.DEFAULT,
     /** 服务商配好了没有：没配好时五个开关一律显示成关，也不该被打开。 */
     val providerReady: Boolean = false,
@@ -204,9 +295,11 @@ class AutoBookingViewModel(private val graph: AppGraph) : ViewModel() {
         notice,
         entryState,
         graph.aiConfigRepository.observeAvailability(),
-    ) { settings, needsProvider, entry, availability ->
+        graph.entitlements.state,
+    ) { settings, needsProvider, entry, availability, entitlement ->
         AutoBookingUiState(
             loaded = true,
+            pro = entitlement.canUse(ProFeature.AUTO_BOOKING),
             settings = settings,
             providerReady = availability.status != AiStatus.UNCONFIGURED,
             needsProvider = needsProvider,

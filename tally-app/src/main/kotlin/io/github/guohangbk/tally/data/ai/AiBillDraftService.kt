@@ -40,26 +40,7 @@ class AiBillDraftService(
         return extractInternal(message, images, catalog, history, fallbackMillis, localRawText)
     }
 
-    /** 管线的小莉补缺入口：只拿脱敏文本，原图不出设备。 */
-    suspend fun extractFields(
-        message: String,
-        catalog: QuickNoteCatalog,
-        fallbackMillis: Long = now(),
-        localRawText: String? = null,
-        batch: Boolean = false,
-    ): BillDraftOutcome {
-        return extractInternal(
-            message = message,
-            images = emptyList(),
-            catalog = catalog,
-            history = emptyList(),
-            fallbackMillis = fallbackMillis,
-            localRawText = localRawText,
-            batch = batch,
-        )
-    }
-
-    private suspend fun extractInternal(
+    internal suspend fun extractInternal(
         message: String,
         images: List<ByteArray>,
         catalog: QuickNoteCatalog,
